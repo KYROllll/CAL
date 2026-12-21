@@ -279,12 +279,12 @@ export function StatCard({
       </div>
       <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
         <span
-          className={`font-pixel text-[17px] leading-[1.4] sm:text-[20px] ${toneValue}`}
+          className={`whitespace-nowrap font-pixel text-[17px] leading-[1.4] sm:text-[20px] ${toneValue}`}
         >
           {value}
         </span>
         {unit && (
-          <span className="font-pixel text-[8px] text-indigo-300/60">
+          <span className="whitespace-nowrap font-pixel text-[8px] text-indigo-300/60">
             {unit}
           </span>
         )}

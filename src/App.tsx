@@ -217,11 +217,11 @@ export default function App() {
               </p>
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-2 border-t-2 border-dashed border-[#2a3159] pt-3">
+            <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t-2 border-dashed border-[#2a3159] pt-3">
               <span className="font-pixel text-[7px] leading-[1.8] text-indigo-300/50">
                 {t('tdeeOut', { tdee: fmt(result.tdee) })}
               </span>
-              <span className="flex items-center gap-1.5 font-pixel text-[7px] leading-[1.8] text-emerald-300/70">
+              <span className="flex items-center gap-1.5 whitespace-nowrap font-pixel text-[7px] leading-[1.8] text-emerald-300/70">
                 <span className="inline-block h-2 w-2 bg-emerald-400" />
                 {t('saved')}
               </span>

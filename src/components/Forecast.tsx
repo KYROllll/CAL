@@ -162,7 +162,7 @@ function HeroCell({
       <p className="font-pixel text-[6.5px] leading-[1.8] text-indigo-300/55">
         {label}
       </p>
-      <p className={`mt-1 font-pixel text-[10px] leading-[1.6] ${tone}`}>
+      <p className={`mt-1 whitespace-nowrap font-pixel text-[10px] leading-[1.6] ${tone}`}>
         {value}
       </p>
       {unit && (
