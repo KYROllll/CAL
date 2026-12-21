@@ -10,7 +10,6 @@ export type ActivityKey = 'sedentary' | 'light' | 'moderate' | 'high' | 'extreme
 export type GoalMode = 'weight' | 'bodyfat';
 export type PaceKey = 'slow' | 'medium' | 'fast';
 export type WorkoutType = 'strength' | 'bodyweight' | 'moderate_cardio' | 'hiit';
-export type NeatTier = 'sedentary' | 'light' | 'moderate' | 'active' | 'very_active';
 export type StepsMode = 'extra' | 'total';
 
 export const ACTIVITY_FACTORS: Record<ActivityKey, number> = {
@@ -51,7 +50,6 @@ export interface CalculatorInput {
   workoutsPerWeek: number;
   workoutMinutes: number;
   workoutType: WorkoutType;
-  neatTier: NeatTier;
   muscleAdvanced: boolean;
   lateStage: boolean;
   lostOver10Pct: boolean;
@@ -224,26 +222,19 @@ export function calculate(input: CalculatorInput): CalcResult {
   ).includes(input.workoutType)
     ? input.workoutType
     : 'moderate_cardio';
-  const neatTier: NeatTier = (
-    ['sedentary', 'light', 'moderate', 'active', 'very_active'] as NeatTier[]
-  ).includes(input.neatTier)
-    ? input.neatTier
-    : 'moderate';
 
-  const NEAT_KCAL: Record<NeatTier, number> = {
-    sedentary: 250,
-    light: 450,
-    moderate: 650,
-    active: 900,
-    very_active: 1200,
-  };
   const WORKOUT_MET: Record<WorkoutType, number> = {
     strength: 5,
     bodyweight: 6,
     moderate_cardio: 7,
     hiit: 9,
   };
-  const lifestyleKcal = NEAT_KCAL[neatTier];
+  // Small automatic background / non-exercise buffer. This keeps TDEE from being
+  // under-estimated without asking the user to pick a lifestyle tier. It covers
+  // baseline non-exercise movement (NEAT below the workout/step plan) plus a
+  // modest thermic-effect-of-food allowance.
+  const AUTO_BACKGROUND_KCAL = 300;
+  const lifestyleKcal = AUTO_BACKGROUND_KCAL;
   const workoutKcal = Math.round(
     (WORKOUT_MET[workoutType] * 3.5 * weightKg) / 200 * workoutMinutes * workoutsPerWeek / 7,
   );

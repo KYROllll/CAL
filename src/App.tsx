@@ -40,7 +40,6 @@ const DEFAULT_INPUT: CalculatorInput = {
   workoutsPerWeek: 3,
   workoutMinutes: 45,
   workoutType: 'moderate_cardio',
-  neatTier: 'moderate',
   muscleAdvanced: false,
   lateStage: false,
   lostOver10Pct: false,
@@ -67,9 +66,6 @@ function loadSave(): Save {
       workoutType: ['strength', 'bodyweight', 'moderate_cardio', 'hiit'].includes(stored.workoutType as string)
         ? (stored.workoutType as CalculatorInput['workoutType'])
         : 'moderate_cardio',
-      neatTier: ['sedentary', 'light', 'moderate', 'active', 'very_active'].includes(stored.neatTier as string)
-        ? (stored.neatTier as CalculatorInput['neatTier'])
-        : 'moderate',
       activity: ACTIVITIES.includes(stored.activity as ActivityKey)
         ? (stored.activity as ActivityKey)
         : 'moderate',

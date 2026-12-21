@@ -4,7 +4,6 @@ import {
   type CalcResult,
   type CalculatorInput,
   type GoalMode,
-  type NeatTier,
   type Sex,
   type WorkoutType,
 } from '../calculator';
@@ -85,23 +84,6 @@ export function StatsPanel({
             />
           </Field>
         </div>
-
-        <Field label={t('neatTier')} htmlFor="neatTier">
-          <select
-            id="neatTier"
-            className="pixel-input text-[10px] leading-[1.6]"
-            value={input.neatTier}
-            onChange={(event) =>
-              onChange({ neatTier: event.target.value as NeatTier })
-            }
-          >
-            {(['sedentary', 'light', 'moderate', 'active', 'very_active'] as NeatTier[]).map((key) => (
-              <option key={key} value={key}>
-                {t(`neat_${key}` as StringKey)}
-              </option>
-            ))}
-          </select>
-        </Field>
 
         <div className="grid grid-cols-3 gap-2">
           <Field label={t('workoutsPerWeek')} htmlFor="workoutsPerWeek">
