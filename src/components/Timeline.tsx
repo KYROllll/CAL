@@ -110,6 +110,7 @@ export function Timeline({
               t={t}
               lang={lang}
               slowDown={result.slowDownNearEnd}
+              extra={result.extraKcalPerDay}
             />
           ))}
         </div>
@@ -150,12 +151,14 @@ function StageRow({
   t,
   lang,
   slowDown,
+  extra,
 }: {
   stage: PlanStage;
   isLast: boolean;
   t: Translate;
   lang: Lang;
   slowDown: boolean;
+  extra: number;
 }) {
   const isBreak = stage.kind === 'break';
   return (
@@ -183,6 +186,11 @@ function StageRow({
               {t('breakNote')}
             </p>
           )}
+          {extra > 0 && (
+            <p className="mt-1 text-[15px] leading-tight text-cyan-300/80">
+              {t('stageStepsNote', { extra: fmt(extra) })}
+            </p>
+          )}
           {!isBreak && isLast && slowDown && (
             <p className="mt-1 text-[15px] leading-tight text-amber-300/80">
               {t('taperOn')}
@@ -202,7 +210,11 @@ function StageRow({
         </div>
         <div className="min-w-0 text-end">
           <p className="whitespace-nowrap font-pixel text-[6.5px] leading-[1.8] text-indigo-300/50 rtl:text-[8px]">
-            {isBreak ? t('maintenance') : t('kcal')}
+            {isBreak
+              ? extra > 0
+                ? t('maintenanceSteps')
+                : t('maintenance')
+              : t('kcal')}
           </p>
           <p
             className={`font-pixel text-[9px] leading-[1.7] ${

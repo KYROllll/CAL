@@ -282,7 +282,7 @@ export function calculate(input: CalculatorInput): CalcResult {
       end: breakStart,
       days: firstSlice,
       weeks: firstSlice / 7,
-      dailyKcal: dailyCalories,
+      dailyKcal: adjustedCalories,
     });
     stages.push({
       kind: 'break',
@@ -291,7 +291,7 @@ export function calculate(input: CalculatorInput): CalcResult {
       end: addDays(breakStart, breakDays),
       days: breakDays,
       weeks: breakDays / 7,
-      dailyKcal: Math.round(tdee),
+      dailyKcal: Math.round(tdee) + extraKcalPerDay,
     });
     stages.push({
       kind: 'deficit',
@@ -300,7 +300,7 @@ export function calculate(input: CalculatorInput): CalcResult {
       end: finishDate,
       days: secondSlice,
       weeks: secondSlice / 7,
-      dailyKcal: dailyCalories,
+      dailyKcal: adjustedCalories,
     });
   } else {
     stages.push({
@@ -310,7 +310,7 @@ export function calculate(input: CalculatorInput): CalcResult {
       end: finishDate,
       days: deficitDays,
       weeks: deficitDays / 7,
-      dailyKcal: dailyCalories,
+      dailyKcal: adjustedCalories,
     });
   }
 

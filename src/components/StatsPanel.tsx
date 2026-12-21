@@ -292,7 +292,12 @@ export function StatsPanel({
               {t('modLost')}
             </PixelCheckbox>
             <p className="border-t-2 border-[#2a3159] pt-2 text-[16px] leading-tight text-amber-200/70">
-              {t('tdeeOut', { tdee: fmt(result.tdee) })}
+              {result.extraKcalPerDay > 0
+                ? t('tdeeOutSteps', {
+                    tdee: fmt(result.tdee + result.extraKcalPerDay),
+                    extra: fmt(result.extraKcalPerDay),
+                  })
+                : t('tdeeOut', { tdee: fmt(result.tdee) })}
             </p>
           </div>
         </details>

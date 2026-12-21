@@ -101,7 +101,7 @@ export function StepsPanel({
               {t('startCalories')}
             </p>
             <p className="font-pixel text-[13px] text-gold">
-              {fmt(result.dailyCalories)}
+              {fmt(result.adjustedCalories)}
               <span className="ms-1 text-[7px] text-indigo-300/60 rtl:text-[8px]">
                 {t('perDay')}
               </span>
