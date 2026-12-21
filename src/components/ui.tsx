@@ -32,11 +32,11 @@ export function Panel({
           <div className="flex min-w-0 items-center gap-3">
             <span className="inline-block h-3 w-3 shrink-0 bg-gold shadow-[2px_2px_0_0_#03040a]" />
             <div className="min-w-0">
-              <h2 className="font-pixel text-[10px] leading-[1.7] text-gold sm:text-[11px]">
+              <h2 className="font-pixel text-[10px] leading-[1.7] text-gold sm:text-[11px] rtl:text-[12px]">
                 {title}
               </h2>
               {sub && (
-                <p className="mt-1 font-pixel text-[7px] leading-[1.7] text-indigo-300/55 sm:text-[8px]">
+                <p className="mt-1 font-pixel text-[7px] leading-[1.7] text-indigo-300/55 sm:text-[8px] rtl:text-[9px]">
                   {sub}
                 </p>
               )}
@@ -208,7 +208,7 @@ export function Slider({
 }) {
   const pct = max > min ? ((value - min) / (max - min)) * 100 : 0;
   return (
-    <div className="relative">
+    <div className="relative" dir="ltr">
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-x-0 top-[6px] h-3"
@@ -268,7 +268,7 @@ export function StatCard({
       className={`pixel-panel ${toneRing} flex min-w-0 flex-col gap-2 p-3 sm:p-4`}
     >
       <div className="flex items-start justify-between gap-2">
-        <h3 className="font-pixel text-[8px] leading-[1.8] text-indigo-300/70 sm:text-[9px]">
+        <h3 className="break-words font-pixel text-[8px] leading-[1.8] text-indigo-300/70 sm:text-[9px] rtl:text-[10px]">
           {label}
         </h3>
         {icon && (

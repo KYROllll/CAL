@@ -158,16 +158,17 @@ export default function App() {
                     ▚ {t('brand')}
                   </p>
                   <p className="font-pixel text-[7px] leading-[1.8] text-indigo-300/50">
-                    v1.0 · FREE PLAY
+                    v1.0 · {t('freePlay')}
                   </p>
                 </div>
               </div>
 
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="flex max-w-full flex-wrap items-center justify-end gap-2">
                 <div
                   className="flex items-center gap-1"
+                  dir="ltr"
                   role="group"
-                  aria-label="Language"
+                  aria-label={t('langLabel')}
                 >
                   {(['en', 'he'] as Lang[]).map((code) => (
                     <button
@@ -176,7 +177,7 @@ export default function App() {
                       onClick={() => setLang(code)}
                       aria-pressed={lang === code}
                       data-selected={lang === code}
-                      className="pixel-btn px-2.5 py-2 font-pixel text-[8px]"
+                      className="pixel-btn whitespace-nowrap px-2.5 py-2 font-pixel text-[8px]"
                     >
                       {code === 'en' ? 'EN' : 'עב'}
                     </button>
@@ -187,7 +188,7 @@ export default function App() {
                   onClick={() => setScanlines((value) => !value)}
                   aria-pressed={scanlines}
                   data-selected={scanlines}
-                  className="pixel-btn px-2.5 py-2 font-pixel text-[7px]"
+                  className="pixel-btn whitespace-nowrap px-2.5 py-2 font-pixel text-[7px] rtl:text-[8px]"
                 >
                   <span
                     aria-hidden="true"
@@ -201,7 +202,7 @@ export default function App() {
                   type="button"
                   onClick={reset}
                   data-tone="danger"
-                  className="pixel-btn px-2.5 py-2 font-pixel text-[7px]"
+                  className="pixel-btn whitespace-nowrap px-2.5 py-2 font-pixel text-[7px] rtl:text-[8px]"
                 >
                   {t('reset')}
                 </button>

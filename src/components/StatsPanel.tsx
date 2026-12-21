@@ -211,7 +211,10 @@ export function StatsPanel({
                 step={0.5}
                 onChange={(targetBodyFatPct) => onChange({ targetBodyFatPct })}
               />
-              <div className="flex justify-between font-pixel text-[7px] text-indigo-300/50">
+              <div
+                dir="ltr"
+                className="flex justify-between font-pixel text-[7px] text-indigo-300/50 rtl:text-[8px]"
+              >
                 <span>{sexFloor}%</span>
                 <span>{fmt(bfMax, 1)}%</span>
               </div>

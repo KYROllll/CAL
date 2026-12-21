@@ -7,6 +7,10 @@ export type Translate = (
 
 const en = {
   brand: 'SHRED QUEST',
+  freePlay: 'FREE PLAY',
+  stepsUnit: 'steps',
+  perWeekShort: '/ wk',
+  gramsPerDay: 'g/day',
   title: 'BODY-FAT TIMELINE',
   subtitle:
     'Enter your stats and pace. The calculator shows your finish date, daily calories, protein target, diet breaks, and warns you when the plan is too harsh.',
@@ -120,7 +124,11 @@ export type StringKey = keyof typeof en;
 
 
 const he: Record<StringKey, string> = {
-  brand: 'SHRED QUEST',
+  brand: 'מסע החיטוב',
+  freePlay: 'משחק חופשי',
+  stepsUnit: 'צעדים',
+  perWeekShort: 'לשבוע',
+  gramsPerDay: 'גרם ליום',
   title: 'ציר הזמן של שומן הגוף',
   subtitle:
     'הזינו נתונים וקצב. המחשבון מציג תאריך סיום, קלוריות יומיות, יעד חלבון, הפסקות דיאטה, ומתריע כשהתוכנית קשה מדי.',

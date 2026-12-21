@@ -27,7 +27,7 @@ export function Timeline({
           {result.slowDownNearEnd && (
             <div
               className="absolute -top-8 z-10"
-              style={{ left: '80%', transform: 'translateX(-50%)' }}
+              style={{ insetInlineStart: '80%', transform: 'translateX(-50%)' }}
             >
               <span className="pixel-tag whitespace-nowrap border-amber-500 bg-[#1a1206] text-amber-300">
                 {t('slowMarker')}
@@ -168,11 +168,15 @@ function StageRow({
           }`}
         />
         <div className="min-w-0">
-          <p className="font-pixel text-[8px] leading-[1.8] text-gold sm:text-[9px]">
+          <p className="font-pixel text-[8px] leading-[1.8] text-gold sm:text-[9px] rtl:text-[10px]">
             {t(STAGE_LABEL[stage.label])}
           </p>
-          <p className="mt-1 text-[16px] leading-tight text-indigo-200/85">
-            {formatDate(stage.start, lang)} → {formatDate(stage.end, lang)}
+          <p className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[16px] leading-tight text-indigo-200/85">
+            <span>{formatDate(stage.start, lang)}</span>
+            <span aria-hidden="true" className="text-indigo-300/50">
+              {lang === 'he' ? '←' : '→'}
+            </span>
+            <span>{formatDate(stage.end, lang)}</span>
           </p>
           {isBreak && (
             <p className="mt-1 text-[15px] leading-tight text-emerald-300/80">
@@ -187,9 +191,9 @@ function StageRow({
         </div>
       </div>
 
-      <div className="flex shrink-0 items-center gap-4 self-stretch border-t-2 border-dashed border-[#2a3159] pt-2 sm:self-auto sm:border-0 sm:ps-4 sm:pt-0">
+      <div className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-1 self-stretch border-t-2 border-dashed border-[#2a3159] pt-2 sm:self-auto sm:border-0 sm:ps-4 sm:pt-0">
         <div className="min-w-0">
-          <p className="font-pixel text-[6.5px] leading-[1.8] text-indigo-300/50">
+          <p className="whitespace-nowrap font-pixel text-[6.5px] leading-[1.8] text-indigo-300/50 rtl:text-[8px]">
             {t('days')}
           </p>
           <p className="font-pixel text-[9px] leading-[1.7] text-indigo-100">
@@ -197,7 +201,7 @@ function StageRow({
           </p>
         </div>
         <div className="min-w-0 text-end">
-          <p className="font-pixel text-[6.5px] leading-[1.8] text-indigo-300/50">
+          <p className="whitespace-nowrap font-pixel text-[6.5px] leading-[1.8] text-indigo-300/50 rtl:text-[8px]">
             {isBreak ? t('maintenance') : t('kcal')}
           </p>
           <p

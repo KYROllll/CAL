@@ -14,3 +14,11 @@ export function signed(value: number, digits = 0): string {
 export function months(days: number): string {
   return fmt(days / 30.44, 1);
 }
+
+/**
+ * Wrap text in a left-to-right isolate (LRI ... PDI). Signed numbers such as
+ * "−506" or "+460" keep the sign on the correct side inside RTL sentences.
+ */
+export function ltr(text: string): string {
+  return `\u2066${text}\u2069`;
+}

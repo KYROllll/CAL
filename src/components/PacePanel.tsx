@@ -9,7 +9,7 @@ import {
   type PaceKey,
 } from '../calculator';
 import type { StringKey, Translate } from '../i18n';
-import { fmt, months } from '../format';
+import { fmt, ltr, months } from '../format';
 import { Panel, Slider } from './ui';
 
 const PACE_LABEL: Record<PaceKey, StringKey> = {
@@ -31,8 +31,8 @@ export function PacePanel({
 }) {
   return (
     <Panel title={t('paceTitle')} sub={`${fmt(PACE_MIN, 1)}% – ${fmt(PACE_MAX, 1)}%`}>
-      <div className="flex flex-col gap-4">
-        <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+      <div className="@container flex flex-col gap-4">
+        <div className="grid grid-cols-1 gap-2 @lg:grid-cols-3">
           {PACE_PRESETS.map((preset) => {
             const presetResult = calculate({ ...input, pacePct: preset.pct });
             const selected = Math.abs(result.pacePct - preset.pct) < 0.001;
@@ -45,12 +45,12 @@ export function PacePanel({
                 onClick={() => onChange({ pacePct: preset.pct })}
                 className="pixel-btn flex-col items-stretch gap-1.5 px-2 py-3 text-start"
               >
-                <span className="flex items-baseline justify-between gap-2">
-                  <span className="font-pixel text-[9px]">
+                <span className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
+                  <span className="font-pixel text-[9px] rtl:text-[10px]">
                     {t(PACE_LABEL[preset.key])}
                   </span>
                   <span
-                    className={`font-pixel text-[8px] ${
+                    className={`whitespace-nowrap font-pixel text-[8px] rtl:text-[9px] ${
                       selected ? 'text-[#3f3200]' : 'text-gold'
                     }`}
                   >
@@ -58,21 +58,21 @@ export function PacePanel({
                   </span>
                 </span>
                 <span
-                  className={`font-pixel text-[7px] leading-[1.7] ${
+                  className={`font-pixel text-[7px] leading-[1.7] rtl:text-[8px] ${
                     selected ? 'text-[#3f3200]' : 'text-indigo-300/60'
                   }`}
                 >
-                  {preset.pct}% / wk
+                  {preset.pct}% {t('perWeekShort')}
                 </span>
                 <span
-                  className={`font-body text-[15px] leading-tight ${
+                  className={`font-body text-[15px] leading-tight [overflow-wrap:anywhere] ${
                     selected ? 'text-[#231c00]' : 'text-indigo-200/80'
                   }`}
                 >
                   {t('paceDetail', {
                     days: fmt(presetResult.totalDays),
                     months: months(presetResult.totalDays),
-                    kcal: `−${fmt(presetResult.dailyDeficit)}`,
+                    kcal: ltr(`−${fmt(presetResult.dailyDeficit)}`),
                   })}
                 </span>
               </button>
@@ -85,15 +85,15 @@ export function PacePanel({
             <span className="font-pixel text-[8px] leading-[1.7] text-indigo-300/70">
               {t('paceCustom')}
             </span>
-            <span className="flex items-baseline gap-2">
-              <span className="font-pixel text-[16px] text-gold">
+            <span className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+              <span className="whitespace-nowrap font-pixel text-[16px] text-gold">
                 {fmt(result.pacePct, 2)}
-                <span className="ms-0.5 text-[8px] text-indigo-300/60">
+                <span className="ms-0.5 text-[8px] text-indigo-300/60 rtl:text-[9px]">
                   {t('pacePerWeek')}
                 </span>
               </span>
-              <span className="font-body text-[16px] text-cyan-300">
-                {fmt(result.kgPerWeek, 2)} {t('unitKg')} / wk
+              <span className="whitespace-nowrap font-body text-[16px] text-cyan-300">
+                {fmt(result.kgPerWeek, 2)} {t('unitKg')} {t('perWeekShort')}
               </span>
             </span>
           </div>
@@ -105,13 +105,16 @@ export function PacePanel({
             step={0.05}
             onChange={(pacePct) => onChange({ pacePct: clamp(pacePct, PACE_MIN, PACE_MAX) })}
           />
-          <div className="flex justify-between font-pixel text-[7px] text-indigo-300/50">
+          <div
+            dir="ltr"
+            className="flex justify-between font-pixel text-[7px] text-indigo-300/50 rtl:text-[8px]"
+          >
             <span>{fmt(PACE_MIN, 1)}%</span>
             <span>{fmt(PACE_MAX, 1)}%</span>
           </div>
           <p className="text-[15px] leading-tight text-indigo-300/55">
-            −{fmt(result.dailyDeficit)} {t('perDay')} · {fmt(result.kgPerWeek, 2)}{' '}
-            {t('unitKg')} / wk
+            <bdi dir="ltr">−{fmt(result.dailyDeficit)}</bdi> {t('perDay')} ·{' '}
+            {fmt(result.kgPerWeek, 2)} {t('unitKg')} {t('perWeekShort')}
           </p>
         </div>
       </div>

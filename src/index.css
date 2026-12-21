@@ -62,11 +62,17 @@ body::before {
 [dir='rtl'] .font-pixel {
   font-weight: 700;
   letter-spacing: 0.01em;
+  line-height: 1.9;
 }
 
 [dir='rtl'] body {
   font-size: 19px;
 }
+
+[dir='rtl'] .pixel-tag {
+  font-size: 9px;
+}
+
 
 .font-pixel {
   font-family: var(--font-pixel);

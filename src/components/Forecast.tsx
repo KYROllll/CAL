@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import {
   formatDate,
   type CalcResult,
@@ -5,7 +6,7 @@ import {
   type WarningKey,
 } from '../calculator';
 import type { Lang, StringKey, Translate } from '../i18n';
-import { fmt } from '../format';
+import { fmt, ltr } from '../format';
 import { StatCard, Warnings } from './ui';
 
 export function Forecast({
@@ -32,7 +33,7 @@ export function Forecast({
 
   return (
     <div className="flex flex-col gap-4">
-      <section className="pixel-panel pixel-panel-dark pixel-panel-gold pixel-grid-bg relative overflow-hidden p-4 sm:p-5">
+      <section className="pixel-panel pixel-panel-dark pixel-panel-gold pixel-grid-bg @container relative overflow-hidden p-4 sm:p-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="flex items-center gap-2 font-pixel text-[8px] text-amber-300/80 sm:text-[9px]">
             <span className="pixel-blink inline-block h-2.5 w-2.5 bg-gold" />
@@ -52,7 +53,7 @@ export function Forecast({
           [{formatDate(result.finishDate, lang)}]
         </p>
 
-        <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
+        <div className="mt-4 grid grid-cols-2 gap-2 @xl:grid-cols-4">
           <HeroCell
             label={t('heroDeficitDays')}
             value={fmt(result.deficitDays)}
@@ -67,7 +68,9 @@ export function Forecast({
           />
           <HeroCell
             label={t('heroDelta')}
-            value={`−${fmt(result.kgToLose, 1)}`}
+            value={
+              <bdi dir="ltr">−{fmt(result.kgToLose, 1)}</bdi>
+            }
             unit={t('unitKg')}
             tone="text-rose-300"
           />
@@ -104,8 +107,10 @@ export function Forecast({
         />
         <StatCard
           label={t('startDeficit')}
-          value={`−${fmt(result.dailyDeficit)}`}
-          unit={`${t('kcal')}/day`}
+          value={
+            <bdi dir="ltr">−{fmt(result.dailyDeficit)}</bdi>
+          }
+          unit={t('perDay')}
           note={t('startDeficitNote', { kg: fmt(result.kgPerWeek, 2) })}
           tone={result.warnings.includes('aggressive') ? 'danger' : 'default'}
           icon="▼"
@@ -113,10 +118,10 @@ export function Forecast({
         <StatCard
           label={t('startCalories')}
           value={fmt(result.adjustedCalories)}
-          unit={`${t('kcal')}/day`}
+          unit={t('perDay')}
           note={
             extra > 0
-              ? t('startCaloriesNote', { extra: fmt(extra) })
+              ? t('startCaloriesNote', { extra: ltr(`+${fmt(extra)}`) })
               : t('startCaloriesNotePlain', { tdee: fmt(result.tdee) })
           }
           tone="gold"
@@ -125,7 +130,7 @@ export function Forecast({
         <StatCard
           label={t('protein')}
           value={fmt(result.proteinG)}
-          unit="g/day"
+          unit={t('gramsPerDay')}
           note={t('proteinNote')}
           tone="emerald"
           icon="✚"
@@ -153,20 +158,20 @@ function HeroCell({
   tone,
 }: {
   label: string;
-  value: string;
+  value: ReactNode;
   unit?: string;
   tone: string;
 }) {
   return (
-    <div className="min-w-0 border-2 border-[#2a2a1a] bg-[#0a0b12]/80 px-2.5 py-2">
-      <p className="font-pixel text-[6.5px] leading-[1.8] text-indigo-300/55">
+    <div className="flex min-w-0 flex-col gap-1 border-2 border-[#2a2a1a] bg-[#0a0b12]/80 px-2.5 py-2">
+      <p className="break-words font-pixel text-[6.5px] leading-[1.8] text-indigo-300/55 rtl:text-[8px]">
         {label}
       </p>
-      <p className={`mt-1 whitespace-nowrap font-pixel text-[10px] leading-[1.6] ${tone}`}>
+      <p className={`whitespace-nowrap font-pixel text-[10px] leading-[1.6] rtl:text-[12px] ${tone}`}>
         {value}
       </p>
       {unit && (
-        <p className="font-pixel text-[6.5px] leading-[1.8] text-indigo-300/45">
+        <p className="break-words font-pixel text-[6.5px] leading-[1.8] text-indigo-300/45 rtl:text-[8px]">
           {unit}
         </p>
       )}
