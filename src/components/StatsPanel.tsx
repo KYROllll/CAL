@@ -1,5 +1,7 @@
+import { useState } from 'react';
 import {
   BODY_FAT_FLOOR,
+  calculate,
   clamp,
   type CalcResult,
   type CalculatorInput,
@@ -30,6 +32,14 @@ export function StatsPanel({
   onChange: (patch: Partial<CalculatorInput>) => void;
 }) {
   const sexFloor = BODY_FAT_FLOOR[input.sex];
+  const [avgCalories, setAvgCalories] = useState(result.dailyCalories);
+  const [startWeight, setStartWeight] = useState(input.weightKg);
+  const [endWeight, setEndWeight] = useState(input.weightKg);
+  const [days, setDays] = useState(28);
+  const baseTdee = calculate({ ...input, calibrationMultiplier: 1 }).tdee;
+  const impliedTdee =
+    avgCalories - ((endWeight - startWeight) * 7700) / Math.max(1, days);
+  const multiplier = baseTdee > 0 ? impliedTdee / baseTdee : 1;
   const currentBf = result.bodyFatPct;
   const bfMax = Math.max(sexFloor + 0.5, currentBf - 0.5);
   const bfValue = clamp(input.targetBodyFatPct, sexFloor, bfMax);
@@ -342,10 +352,112 @@ export function StatsPanel({
             <p className="border-t-2 border-[#2a3159] pt-2 text-[16px] leading-tight text-amber-200/70">
               {result.extraKcalPerDay > 0
                 ? t('tdeeOutSteps', {
-                    tdee: fmt(result.tdee + result.extraKcalPerDay),
+                    tdee: fmt(result.tdee),
                     extra: fmt(result.extraKcalPerDay),
                   })
                 : t('tdeeOut', { tdee: fmt(result.tdee) })}
+            </p>
+          </div>
+        </details>
+
+        <details className="pixel-inset group">
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-2 px-3 py-3 font-pixel text-[8px] leading-[1.7] text-indigo-200 hover:text-gold [&::-webkit-details-marker]:hidden">
+            <span className="min-w-0">{t('calibrateTitle')}</span>
+            <span className="shrink-0 text-gold group-open:hidden">+</span>
+            <span className="hidden shrink-0 text-gold group-open:inline">
+              −
+            </span>
+          </summary>
+          <div className="flex flex-col gap-3 border-t-2 border-[#2a3159] p-3">
+            <p className="text-[15px] leading-tight text-indigo-300/60">
+              {t('calibrateSub')}
+            </p>
+            <div className="grid grid-cols-2 gap-2">
+              <Field label={t('avgCaloriesEaten')} htmlFor="avgCalories">
+                <NumberField
+                  id="avgCalories"
+                  ariaLabel={t('avgCaloriesEaten')}
+                  value={avgCalories}
+                  min={500}
+                  max={6000}
+                  onChange={(value) => setAvgCalories(clamp(value, 500, 6000))}
+                />
+              </Field>
+              <Field label={t('daysElapsed')} htmlFor="daysElapsed">
+                <NumberField
+                  id="daysElapsed"
+                  ariaLabel={t('daysElapsed')}
+                  value={days}
+                  min={7}
+                  max={365}
+                  onChange={(value) => setDays(clamp(value, 7, 365))}
+                />
+              </Field>
+              <Field label={t('startAvgWeight')} htmlFor="startWeight">
+                <NumberField
+                  id="startWeight"
+                  ariaLabel={t('startAvgWeight')}
+                  value={startWeight}
+                  min={30}
+                  max={300}
+                  step={0.1}
+                  onChange={(value) => setStartWeight(clamp(value, 30, 300))}
+                />
+              </Field>
+              <Field label={t('endAvgWeight')} htmlFor="endWeight">
+                <NumberField
+                  id="endWeight"
+                  ariaLabel={t('endAvgWeight')}
+                  value={endWeight}
+                  min={30}
+                  max={300}
+                  step={0.1}
+                  onChange={(value) => setEndWeight(clamp(value, 30, 300))}
+                />
+              </Field>
+            </div>
+            <div className="pixel-inset grid grid-cols-2 gap-2 p-2.5">
+              <div className="min-w-0">
+                <p className="font-pixel text-[7px] leading-[1.8] text-indigo-300/55">
+                  {t('impliedTdee')}
+                </p>
+                <p className="font-pixel text-[12px] text-cyan-300">
+                  {fmt(Math.round(impliedTdee))}
+                </p>
+              </div>
+              <div className="min-w-0">
+                <p className="font-pixel text-[7px] leading-[1.8] text-indigo-300/55">
+                  {t('calibrationMultiplierLabel')}
+                </p>
+                <p className="font-pixel text-[12px] text-gold">
+                  {fmt(clamp(multiplier, 0.5, 1.5), 3)}
+                </p>
+              </div>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() =>
+                  onChange({
+                    calibrationMultiplier: clamp(multiplier, 0.5, 1.5),
+                  })
+                }
+                className="pixel-btn whitespace-nowrap px-2.5 py-2 font-pixel text-[7px] rtl:text-[8px]"
+              >
+                {t('applyCalibration')}
+              </button>
+              <button
+                type="button"
+                onClick={() => onChange({ calibrationMultiplier: 1 })}
+                className="pixel-btn whitespace-nowrap px-2.5 py-2 font-pixel text-[7px] rtl:text-[8px]"
+                data-tone="danger"
+              >
+                {t('resetCalibration')}
+              </button>
+            </div>
+            <p className="text-[15px] leading-tight text-indigo-300/60">
+              {t('baseTdeeLabel')}: {fmt(baseTdee)} · {t('calibrationMultiplierLabel')}:{' '}
+              {fmt(input.calibrationMultiplier, 3)}
             </p>
           </div>
         </details>

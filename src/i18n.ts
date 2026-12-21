@@ -38,7 +38,7 @@ const en = {
   stepsModeExtra: 'Extra above baseline',
   stepsModeTotal: 'Total daily target',
   bmrLabel: 'BMR',
-  lifestyleKcalLabel: 'AUTO BACKGROUND',
+  lifestyleKcalLabel: 'TEF / BUFFER',
   workoutKcalLabel: 'WORKOUTS',
   stepsKcalLabel: 'STEPS',
   targetCaloriesLabel: 'TARGET CALORIES',
@@ -136,6 +136,17 @@ const en = {
   unitKg: 'kg',
   kcal: 'kcal',
   result: 'RESULT',
+  calibrateTitle: 'CALIBRATE FROM ACTUAL WEIGHT',
+  calibrateSub: 'Optional. Uses your real weight change to fix TDEE.',
+  avgCaloriesEaten: 'AVG CALORIES EATEN / DAY',
+  daysElapsed: 'DAYS ELAPSED',
+  startAvgWeight: 'START AVG WEIGHT (KG)',
+  endAvgWeight: 'END AVG WEIGHT (KG)',
+  impliedTdee: 'IMPLIED ACTUAL TDEE',
+  applyCalibration: 'APPLY CALIBRATION',
+  resetCalibration: 'RESET',
+  calibrationMultiplierLabel: 'CALIBRATION',
+  baseTdeeLabel: 'BASE TDEE',
 } as const;
 
 export type StringKey = keyof typeof en;
@@ -174,7 +185,7 @@ const he: Record<StringKey, string> = {
   stepsModeExtra: 'נוספים מעל הבסיס',
   stepsModeTotal: 'יעד יומי כולל',
   bmrLabel: 'BMR',
-  lifestyleKcalLabel: 'AUTO BACKGROUND',
+  lifestyleKcalLabel: 'TEF / מאגר',
 
   workoutKcalLabel: 'אימונים',
   stepsKcalLabel: 'צעדים',
@@ -272,6 +283,17 @@ const he: Record<StringKey, string> = {
   unitKg: 'ק״ג',
   kcal: 'קק״ל',
   result: 'תוצאה',
+  calibrateTitle: 'כיול לפי משקל בפועל',
+  calibrateSub: 'אופציונלי. משתמש בשינוי המשקל (בפועל) לכיול ההוצאה.',
+  avgCaloriesEaten: 'ממוצע קלוריות שנאכלו ליום',
+  daysElapsed: 'ימים שחלפו',
+  startAvgWeight: 'משקל ממוצע התחלתי (ק״ג)',
+  endAvgWeight: 'משקל ממוצע סופי (ק״ג)',
+  impliedTdee: 'הוצאה משוערת בפועל',
+  applyCalibration: 'החל כיול',
+  resetCalibration: 'איפוס',
+  calibrationMultiplierLabel: 'כיול',
+  baseTdeeLabel: 'הוצאה בסיסית',
 };
 
 export const STRINGS: Record<Lang, Record<StringKey, string>> = { en, he };

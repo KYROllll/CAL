@@ -38,6 +38,7 @@ export interface CalculatorInput {
   heightCm: number;
   weightKg: number;
   activity: ActivityKey;
+  calibrationMultiplier: number;
   knowsBodyFat: boolean;
   bodyFatPct: number;
   goalMode: GoalMode;
@@ -92,8 +93,11 @@ export interface CalcResult {
   dailyCalories: number;
   extraKcalPerDay: number;
   lifestyleKcal: number;
+  baselineKcal: number;
+  tefKcal: number;
   workoutKcal: number;
   stepsKcal: number;
+  calibrationMultiplier: number;
   targetCalories: number;
   adjustedCalories: number;
   proteinG: number;
@@ -229,12 +233,12 @@ export function calculate(input: CalculatorInput): CalcResult {
     moderate_cardio: 7,
     hiit: 9,
   };
-  // Small automatic background / non-exercise buffer. This keeps TDEE from being
-  // under-estimated without asking the user to pick a lifestyle tier. It covers
-  // baseline non-exercise movement (NEAT below the workout/step plan) plus a
-  // modest thermic-effect-of-food allowance.
-  const AUTO_BACKGROUND_KCAL = 300;
-  const lifestyleKcal = AUTO_BACKGROUND_KCAL;
+  // Transparent, weight/intake-aware background model (no manual NEAT tier).
+  // 1) A small documented non-exercise baseline covers fidgeting, posture and
+  //    other movement not captured by the workout/step plan.
+  // 2) TEF (thermic effect of food) scales with energy intake and protein:
+  //    ~10% of energy plus a premium for protein's higher thermic cost.
+  const AUTO_BASELINE_KCAL = 150;
   const workoutKcal = Math.round(
     (WORKOUT_MET[workoutType] * 3.5 * weightKg) / 200 * workoutMinutes * workoutsPerWeek / 7,
   );
@@ -242,9 +246,17 @@ export function calculate(input: CalculatorInput): CalcResult {
   const effectiveSteps = stepsMode === 'total' ? Math.max(0, rawSteps - 5000) : rawSteps;
   const stepsKcal = Math.round((weightKg * 5 * effectiveSteps) / 10000);
 
+  const energyForTef = bmr + workoutKcal + stepsKcal;
+  const baselineKcal = AUTO_BASELINE_KCAL;
+  const tefKcal = Math.round(energyForTef * 0.1 + (weightKg * 2.0 * 4) * 0.15);
+  const lifestyleKcal = baselineKcal + tefKcal;
+
+  const calibrationMultiplier = clamp(input.calibrationMultiplier ?? 1, 0.5, 1.5);
+
   let tdee = bmr + lifestyleKcal + workoutKcal + stepsKcal;
   if (input.lateStage) tdee = Math.round(tdee * 0.95);
   if (input.lostOver10Pct) tdee = Math.round(tdee * 0.97);
+  tdee = Math.round(tdee * calibrationMultiplier);
 
   const safeFloor = minSafeWeight(heightCm, leanMassKg, sex);
   const goalClampedTargets = { weight: false, bodyFat: false };
@@ -335,7 +347,7 @@ export function calculate(input: CalculatorInput): CalcResult {
       end: addDays(breakStart, breakDays),
       days: breakDays,
       weeks: breakDays / 7,
-      dailyKcal: Math.round(tdee) + extraKcalPerDay,
+      dailyKcal: Math.round(tdee),
     });
     stages.push({
       kind: 'deficit',
@@ -387,7 +399,10 @@ export function calculate(input: CalculatorInput): CalcResult {
     dailyCalories,
     extraKcalPerDay,
     adjustedCalories,
+    calibrationMultiplier,
     lifestyleKcal,
+    baselineKcal,
+    tefKcal,
     workoutKcal,
     stepsKcal,
     targetCalories: dailyCalories,

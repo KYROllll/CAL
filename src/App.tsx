@@ -28,6 +28,7 @@ const DEFAULT_INPUT: CalculatorInput = {
   heightCm: 178,
   weightKg: 92,
   activity: 'moderate',
+  calibrationMultiplier: 1,
   knowsBodyFat: false,
   bodyFatPct: 22,
   goalMode: 'weight',
@@ -69,6 +70,11 @@ function loadSave(): Save {
       activity: ACTIVITIES.includes(stored.activity as ActivityKey)
         ? (stored.activity as ActivityKey)
         : 'moderate',
+      calibrationMultiplier:
+        typeof stored.calibrationMultiplier === 'number' &&
+        Number.isFinite(stored.calibrationMultiplier)
+          ? stored.calibrationMultiplier
+          : 1,
       goalMode: stored.goalMode === 'bodyfat' ? 'bodyfat' : 'weight',
       knowsBodyFat: Boolean(stored.knowsBodyFat),
       muscleAdvanced: Boolean(stored.muscleAdvanced),
@@ -91,6 +97,7 @@ function loadSave(): Save {
       'extraSteps',
       'workoutsPerWeek',
       'workoutMinutes',
+      'calibrationMultiplier',
     ] as const) {
       if (!Number.isFinite(input[key])) input[key] = fallback.input[key];
     }
@@ -232,7 +239,7 @@ export default function App() {
               <span className="font-pixel text-[7px] leading-[1.8] text-indigo-300/50">
                 {result.extraKcalPerDay > 0
                   ? t('tdeeOutSteps', {
-                      tdee: fmt(result.tdee + result.extraKcalPerDay),
+                      tdee: fmt(result.tdee),
                       extra: fmt(result.extraKcalPerDay),
                     })
                   : t('tdeeOut', { tdee: fmt(result.tdee) })}
