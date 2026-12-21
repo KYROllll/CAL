@@ -36,6 +36,11 @@ const DEFAULT_INPUT: CalculatorInput = {
   startDate: '',
   pacePct: 0.5,
   extraSteps: 0,
+  stepsMode: 'extra',
+  workoutsPerWeek: 3,
+  workoutMinutes: 45,
+  workoutType: 'moderate_cardio',
+  neatTier: 'moderate',
   muscleAdvanced: false,
   lateStage: false,
   lostOver10Pct: false,
@@ -58,6 +63,13 @@ function loadSave(): Save {
       ...fallback.input,
       ...stored,
       sex: stored.sex === 'female' ? 'female' : 'male',
+      stepsMode: stored.stepsMode === 'total' ? 'total' : 'extra',
+      workoutType: ['strength', 'bodyweight', 'moderate_cardio', 'hiit'].includes(stored.workoutType as string)
+        ? (stored.workoutType as CalculatorInput['workoutType'])
+        : 'moderate_cardio',
+      neatTier: ['sedentary', 'light', 'moderate', 'active', 'very_active'].includes(stored.neatTier as string)
+        ? (stored.neatTier as CalculatorInput['neatTier'])
+        : 'moderate',
       activity: ACTIVITIES.includes(stored.activity as ActivityKey)
         ? (stored.activity as ActivityKey)
         : 'moderate',
@@ -81,6 +93,8 @@ function loadSave(): Save {
       'targetBodyFatPct',
       'pacePct',
       'extraSteps',
+      'workoutsPerWeek',
+      'workoutMinutes',
     ] as const) {
       if (!Number.isFinite(input[key])) input[key] = fallback.input[key];
     }

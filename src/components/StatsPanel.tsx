@@ -1,12 +1,12 @@
 import {
-  ACTIVITY_FACTORS,
   BODY_FAT_FLOOR,
   clamp,
-  type ActivityKey,
   type CalcResult,
   type CalculatorInput,
   type GoalMode,
+  type NeatTier,
   type Sex,
+  type WorkoutType,
 } from '../calculator';
 import type { StringKey, Translate } from '../i18n';
 import { fmt } from '../format';
@@ -18,22 +18,6 @@ import {
   Segmented,
   Slider,
 } from './ui';
-
-const ACTIVITY_ORDER: ActivityKey[] = [
-  'sedentary',
-  'light',
-  'moderate',
-  'high',
-  'extreme',
-];
-
-const ACTIVITY_LABEL: Record<ActivityKey, StringKey> = {
-  sedentary: 'act_sedentary',
-  light: 'act_light',
-  moderate: 'act_moderate',
-  high: 'act_high',
-  extreme: 'act_extreme',
-};
 
 export function StatsPanel({
   input,
@@ -102,22 +86,104 @@ export function StatsPanel({
           </Field>
         </div>
 
-        <Field label={t('activity')} htmlFor="activity">
+        <Field label={t('neatTier')} htmlFor="neatTier">
           <select
-            id="activity"
+            id="neatTier"
             className="pixel-input text-[10px] leading-[1.6]"
-            value={input.activity}
+            value={input.neatTier}
             onChange={(event) =>
-              onChange({ activity: event.target.value as ActivityKey })
+              onChange({ neatTier: event.target.value as NeatTier })
             }
           >
-            {ACTIVITY_ORDER.map((key) => (
+            {(['sedentary', 'light', 'moderate', 'active', 'very_active'] as NeatTier[]).map((key) => (
               <option key={key} value={key}>
-                {t(ACTIVITY_LABEL[key])} ×{ACTIVITY_FACTORS[key]}
+                {t(`neat_${key}` as StringKey)}
               </option>
             ))}
           </select>
         </Field>
+
+        <div className="grid grid-cols-3 gap-2">
+          <Field label={t('workoutsPerWeek')} htmlFor="workoutsPerWeek">
+            <NumberField
+              id="workoutsPerWeek"
+              ariaLabel={t('workoutsPerWeek')}
+              value={input.workoutsPerWeek}
+              min={0}
+              max={14}
+              onChange={(workoutsPerWeek) =>
+                onChange({ workoutsPerWeek: clamp(workoutsPerWeek, 0, 14) })
+              }
+            />
+          </Field>
+          <Field label={t('workoutMinutes')} htmlFor="workoutMinutes">
+            <NumberField
+              id="workoutMinutes"
+              ariaLabel={t('workoutMinutes')}
+              value={input.workoutMinutes}
+              min={15}
+              max={180}
+              onChange={(workoutMinutes) =>
+                onChange({ workoutMinutes: clamp(workoutMinutes, 15, 180) })
+              }
+            />
+          </Field>
+          <Field label={t('workoutType')} htmlFor="workoutType">
+            <select
+              id="workoutType"
+              className="pixel-input text-[10px] leading-[1.6]"
+              value={input.workoutType}
+              onChange={(event) =>
+                onChange({ workoutType: event.target.value as WorkoutType })
+              }
+            >
+              {(['strength', 'bodyweight', 'moderate_cardio', 'hiit'] as WorkoutType[]).map((key) => (
+                <option key={key} value={key}>
+                  {t(`workout_${key}` as StringKey)}
+                </option>
+              ))}
+            </select>
+          </Field>
+        </div>
+
+        <div className="pixel-inset grid grid-cols-2 gap-2 p-2.5">
+          <div className="min-w-0">
+            <p className="font-pixel text-[7px] leading-[1.8] text-indigo-300/55">
+              {t('bmrLabel')}
+            </p>
+            <p className="font-pixel text-[12px] text-gold">{fmt(result.bmr)}</p>
+          </div>
+          <div className="min-w-0">
+            <p className="font-pixel text-[7px] leading-[1.8] text-indigo-300/55">
+              {t('lifestyleKcalLabel')}
+            </p>
+            <p className="font-pixel text-[12px] text-cyan-300">{fmt(result.lifestyleKcal)}</p>
+          </div>
+          <div className="min-w-0">
+            <p className="font-pixel text-[7px] leading-[1.8] text-indigo-300/55">
+              {t('workoutKcalLabel')}
+            </p>
+            <p className="font-pixel text-[12px] text-cyan-300">{fmt(result.workoutKcal)}</p>
+          </div>
+          <div className="min-w-0">
+            <p className="font-pixel text-[7px] leading-[1.8] text-indigo-300/55">
+              {t('stepsKcalLabel')}
+            </p>
+            <p className="font-pixel text-[12px] text-cyan-300">{fmt(result.stepsKcal)}</p>
+          </div>
+          <div className="min-w-0">
+            <p className="font-pixel text-[7px] leading-[1.8] text-indigo-300/55">
+              {t('tdeeOut').split(':')[0]}
+            </p>
+            <p className="font-pixel text-[12px] text-emerald-300">{fmt(result.tdee)}</p>
+          </div>
+          <div className="min-w-0">
+            <p className="font-pixel text-[7px] leading-[1.8] text-indigo-300/55">
+              {t('targetCaloriesLabel')}
+            </p>
+            <p className="font-pixel text-[12px] text-gold">{fmt(result.targetCalories)}</p>
+          </div>
+        </div>
 
         <div className="flex flex-col gap-2.5">
           <PixelCheckbox

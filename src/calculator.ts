@@ -9,6 +9,9 @@ export type Sex = 'male' | 'female';
 export type ActivityKey = 'sedentary' | 'light' | 'moderate' | 'high' | 'extreme';
 export type GoalMode = 'weight' | 'bodyfat';
 export type PaceKey = 'slow' | 'medium' | 'fast';
+export type WorkoutType = 'strength' | 'bodyweight' | 'moderate_cardio' | 'hiit';
+export type NeatTier = 'sedentary' | 'light' | 'moderate' | 'active' | 'very_active';
+export type StepsMode = 'extra' | 'total';
 
 export const ACTIVITY_FACTORS: Record<ActivityKey, number> = {
   sedentary: 1.2,
@@ -44,6 +47,11 @@ export interface CalculatorInput {
   startDate: string; // ISO yyyy-mm-dd
   pacePct: number; // % of body weight per week
   extraSteps: number;
+  stepsMode: StepsMode;
+  workoutsPerWeek: number;
+  workoutMinutes: number;
+  workoutType: WorkoutType;
+  neatTier: NeatTier;
   muscleAdvanced: boolean;
   lateStage: boolean;
   lostOver10Pct: boolean;
@@ -85,6 +93,10 @@ export interface CalcResult {
   dailyDeficit: number;
   dailyCalories: number;
   extraKcalPerDay: number;
+  lifestyleKcal: number;
+  workoutKcal: number;
+  stepsKcal: number;
+  targetCalories: number;
   adjustedCalories: number;
   proteinG: number;
   kcalPerKg: number;
@@ -183,12 +195,6 @@ export function calculate(input: CalculatorInput): CalcResult {
   const weightKg = clamp(input.weightKg || 75, 30, 300);
   const pacePct = clamp(input.pacePct || 0.5, PACE_MIN, PACE_MAX);
 
-  const { factor: activityFactor, multiplier } = activityFactorWithModifiers(input);
-  const bmr =
-    mifflinStJeor({ sex, age, heightCm, weightKg }) *
-    (input.muscleAdvanced ? 1.03 : 1);
-  const tdee = bmr * activityFactor * multiplier;
-
   const bmi = weightKg / (heightCm / 100) ** 2;
   const estimated = estimateBodyFat(bmi, age, sex);
   const maxFat = 60;
@@ -200,6 +206,54 @@ export function calculate(input: CalculatorInput): CalcResult {
   const bodyFatEstimated = !input.knowsBodyFat;
   const leanMassKg = weightKg * (1 - bodyFatPct / 100);
   const fatMassKg = weightKg - leanMassKg;
+
+  // Body-fat-aware BMR (Katch-McArdle) blended with Mifflin-St Jeor guardrails.
+  const msjBase = mifflinStJeor({ sex, age, heightCm, weightKg });
+  const msj = msjBase * (input.muscleAdvanced ? 1.03 : 1);
+  const km = 370 + 21.6 * leanMassKg;
+  let blendedBmr = 0.6 * km + 0.4 * msj;
+  blendedBmr = clamp(blendedBmr, msj * 0.8, msj * 1.2);
+  const bmr = Math.round(blendedBmr);
+
+  // Precision activity builder inputs.
+  const stepsMode: StepsMode = input.stepsMode === 'total' ? 'total' : 'extra';
+  const workoutsPerWeek = clamp(Math.round(input.workoutsPerWeek || 0), 0, 14);
+  const workoutMinutes = clamp(Math.round(input.workoutMinutes || 30), 15, 180);
+  const workoutType: WorkoutType = (
+    ['strength', 'bodyweight', 'moderate_cardio', 'hiit'] as WorkoutType[]
+  ).includes(input.workoutType)
+    ? input.workoutType
+    : 'moderate_cardio';
+  const neatTier: NeatTier = (
+    ['sedentary', 'light', 'moderate', 'active', 'very_active'] as NeatTier[]
+  ).includes(input.neatTier)
+    ? input.neatTier
+    : 'moderate';
+
+  const NEAT_KCAL: Record<NeatTier, number> = {
+    sedentary: 250,
+    light: 450,
+    moderate: 650,
+    active: 900,
+    very_active: 1200,
+  };
+  const WORKOUT_MET: Record<WorkoutType, number> = {
+    strength: 5,
+    bodyweight: 6,
+    moderate_cardio: 7,
+    hiit: 9,
+  };
+  const lifestyleKcal = NEAT_KCAL[neatTier];
+  const workoutKcal = Math.round(
+    (WORKOUT_MET[workoutType] * 3.5 * weightKg) / 200 * workoutMinutes * workoutsPerWeek / 7,
+  );
+  const rawSteps = clamp(input.extraSteps || 0, 0, 50000);
+  const effectiveSteps = stepsMode === 'total' ? Math.max(0, rawSteps - 5000) : rawSteps;
+  const stepsKcal = Math.round((weightKg * 5 * effectiveSteps) / 10000);
+
+  let tdee = bmr + lifestyleKcal + workoutKcal + stepsKcal;
+  if (input.lateStage) tdee = Math.round(tdee * 0.95);
+  if (input.lostOver10Pct) tdee = Math.round(tdee * 0.97);
 
   const safeFloor = minSafeWeight(heightCm, leanMassKg, sex);
   const goalClampedTargets = { weight: false, bodyFat: false };
@@ -253,10 +307,9 @@ export function calculate(input: CalculatorInput): CalcResult {
   const paceLimited = rawDeficit > maxDeficit + 1;
   const dailyCalories = Math.max(floor, Math.round(tdee - dailyDeficit));
 
-  // Steps booster: ~5 kcal per kg of body weight per 10,000 steps.
-  const extraSteps = clamp(input.extraSteps || 0, 0, 20000);
-  const extraKcalPerDay = Math.round((weightKg * 5 * extraSteps) / 10000);
-  const adjustedCalories = dailyCalories + extraKcalPerDay;
+  // Steps booster (single source of truth).
+  const extraKcalPerDay = stepsKcal;
+  const adjustedCalories = dailyCalories;
 
   const proteinG = Math.round(clamp(2.0 * (weightKg - kgToLose), 50, 320));
   const kcalPerKg = dailyCalories / weightKg;
@@ -328,7 +381,7 @@ export function calculate(input: CalculatorInput): CalcResult {
   return {
     bmr: Math.round(bmr),
     tdee: Math.round(tdee),
-    activityFactor: round(activityFactor * multiplier, 2),
+    activityFactor: bmr > 0 ? round(tdee / bmr, 2) : 1,
     bodyFatPct: round(bodyFatPct, 1),
     bodyFatEstimated,
     leanMassKg: round(leanMassKg, 1),
@@ -343,6 +396,10 @@ export function calculate(input: CalculatorInput): CalcResult {
     dailyCalories,
     extraKcalPerDay,
     adjustedCalories,
+    lifestyleKcal,
+    workoutKcal,
+    stepsKcal,
+    targetCalories: dailyCalories,
     proteinG,
     kcalPerKg: round(kcalPerKg, 1),
     energyStatus,

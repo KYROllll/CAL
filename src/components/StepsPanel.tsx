@@ -20,7 +20,8 @@ export function StepsPanel({
   t: Translate;
   onChange: (patch: Partial<CalculatorInput>) => void;
 }) {
-  const steps = clamp(input.extraSteps, 0, 20000);
+  const steps = clamp(input.extraSteps, 0, 50000);
+  const totalMode = input.stepsMode === 'total';
 
   return (
     <Panel title={t('stepsTitle')} sub={t('stepsSub')}>
@@ -50,11 +51,32 @@ export function StepsPanel({
           </div>
         </div>
 
+        <div className="flex flex-wrap gap-1.5">
+          <button
+            type="button"
+            onClick={() => onChange({ stepsMode: 'extra' })}
+            data-selected={!totalMode}
+            aria-pressed={!totalMode}
+            className="pixel-btn whitespace-nowrap px-2 py-1.5 font-pixel text-[7px] rtl:text-[8px]"
+          >
+            {t('stepsModeExtra')}
+          </button>
+          <button
+            type="button"
+            onClick={() => onChange({ stepsMode: 'total' })}
+            data-selected={totalMode}
+            aria-pressed={totalMode}
+            className="pixel-btn whitespace-nowrap px-2 py-1.5 font-pixel text-[7px] rtl:text-[8px]"
+          >
+            {t('stepsModeTotal')}
+          </button>
+        </div>
+
         <Slider
           ariaLabel={t('extraSteps')}
           value={steps}
           min={0}
-          max={20000}
+          max={totalMode ? 50000 : 20000}
           step={250}
           accent="cyan"
           onChange={(extraSteps) => onChange({ extraSteps })}
@@ -110,7 +132,7 @@ export function StepsPanel({
         </div>
 
         <p className="text-[15px] leading-tight text-indigo-300/55">
-          {t('stepsBaseline')}
+          {totalMode ? t('stepsBaselineTotal') : t('stepsBaseline')}
         </p>
       </div>
     </Panel>
