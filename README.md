@@ -1,32 +1,23 @@
-# React + TypeScript + Vite
+# SHRED QUEST — Body-Fat Timeline
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+A single-page pixel-art calculator for weight loss and body-fat timelines. It is built with React, TypeScript, Vite and Tailwind CSS.
 
-Currently, two official plugins are available:
+## Live site
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+- **App:** https://kyrollll.github.io/CAL/
+- **Repository:** https://github.com/KYROllll/CAL
+- **Root domain:** https://kyrollll.github.io/ belongs to the `KYROllll.github.io` user repository, if that repository exists. This app is a project site under `/CAL/` and does not control the root domain.
 
-## React Compiler
+The live site is deployed from the `main` branch by the GitHub Actions workflow in `.github/workflows/deploy.yml`. The workflow builds the Vite bundle and publishes `dist/`. In the repository, set **Settings → Pages → Build and deployment → Source** to **GitHub Actions**.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Local development
 
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `tsrs` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+```bash
+npm install
+npm run dev      # start the dev server
+npm run build    # type-check and build to dist/
+npm run preview  # preview the production build
+npm run lint     # run oxlint
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+The Vite config uses `base: './'`, so assets load from relative paths. The build works on the `/CAL/` subpath and from any static host.
