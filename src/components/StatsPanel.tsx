@@ -1,11 +1,14 @@
 import { useState } from 'react';
 import {
   BODY_FAT_FLOOR,
+  BULK_PACE_MAX,
+  BULK_PACE_MIN,
   calculate,
   clamp,
   type CalcResult,
   type CalculatorInput,
   type GoalMode,
+  type PlanMode,
   type Sex,
   type WorkoutType,
 } from '../calculator';
@@ -43,6 +46,30 @@ export function StatsPanel({
   const currentBf = result.bodyFatPct;
   const bfMax = Math.max(sexFloor + 0.5, currentBf - 0.5);
   const bfValue = clamp(input.targetBodyFatPct, sexFloor, bfMax);
+
+  const changePlanMode = (planMode: PlanMode) => {
+    const patch: Partial<CalculatorInput> = { planMode };
+    if (planMode === 'bulk') {
+      if (input.targetWeightKg <= input.weightKg + 0.1) {
+        patch.targetWeightKg =
+          Math.round(input.weightKg * 1.05 * 10) / 10;
+      }
+      patch.pacePct = clamp(input.pacePct, BULK_PACE_MIN, BULK_PACE_MAX);
+    } else if (planMode === 'cut') {
+      if (input.targetWeightKg >= input.weightKg - 0.1) {
+        patch.targetWeightKg =
+          Math.round(Math.max(30, input.weightKg * 0.9) * 10) / 10;
+      }
+    }
+    onChange(patch);
+  };
+
+  const modeSubKey: StringKey =
+    input.planMode === 'cut'
+      ? 'modeCutSub'
+      : input.planMode === 'bulk'
+        ? 'modeBulkSub'
+        : 'modeMaintainSub';
 
   return (
     <Panel title={t('aboutYou')} sub={t('aboutYouSub')}>
@@ -210,21 +237,44 @@ export function StatsPanel({
 
         <div className="flex flex-col gap-2">
           <span className="font-pixel text-[8px] leading-[1.7] text-indigo-300/70 sm:text-[9px]">
-            {t('goal')}
+            {t('planMode')}
           </span>
-          <Segmented<GoalMode>
-            ariaLabel={t('goal')}
-            columns={1}
-            value={input.goalMode}
-            onChange={(goalMode) => onChange({ goalMode })}
+          <Segmented<PlanMode>
+            ariaLabel={t('planMode')}
+            columns={3}
+            value={input.planMode}
+            onChange={changePlanMode}
             options={[
-              { value: 'weight', label: t('loseKg') },
-              { value: 'bodyfat', label: t('reachBf') },
+              { value: 'cut', label: t('modeCut') },
+              { value: 'maintain', label: t('modeMaintain') },
+              { value: 'bulk', label: t('modeBulk') },
             ]}
           />
+          <p className="text-[15px] leading-tight text-indigo-300/60">
+            {t(modeSubKey)}
+          </p>
         </div>
 
-        {input.goalMode === 'weight' ? (
+        {input.planMode === 'cut' && (
+          <div className="flex flex-col gap-2">
+            <span className="font-pixel text-[8px] leading-[1.7] text-indigo-300/70 sm:text-[9px]">
+              {t('goal')}
+            </span>
+            <Segmented<GoalMode>
+              ariaLabel={t('goal')}
+              columns={1}
+              value={input.goalMode}
+              onChange={(goalMode) => onChange({ goalMode })}
+              options={[
+                { value: 'weight', label: t('loseKg') },
+                { value: 'bodyfat', label: t('reachBf') },
+              ]}
+            />
+          </div>
+        )}
+
+        {(input.planMode === 'bulk' ||
+          (input.planMode === 'cut' && input.goalMode === 'weight')) && (
           <Field label={t('targetWeight')} htmlFor="targetWeight">
             <NumberField
               id="targetWeight"
@@ -239,7 +289,8 @@ export function StatsPanel({
               }
             />
           </Field>
-        ) : (
+        )}
+        {input.planMode === 'cut' && input.goalMode === 'bodyfat' && (
           <Field label={t('targetBf')} htmlFor="targetBf">
             <div className="flex flex-col gap-2">
               <div className="flex items-center justify-between gap-2">
@@ -294,10 +345,18 @@ export function StatsPanel({
           </div>
           <div className="min-w-0">
             <p className="font-pixel text-[7px] leading-[1.8] text-indigo-300/55">
-              {t('toLoseOut')}
+              {input.planMode === 'cut'
+                ? t('toLoseOut')
+                : input.planMode === 'bulk'
+                  ? t('toGainOut')
+                  : t('deltaOut')}
             </p>
             <p className="font-pixel text-[14px] text-cyan-300">
-              {fmt(result.kgToLose, 1)}
+              {input.planMode === 'cut' && fmt(result.kgToLose, 1)}
+              {input.planMode === 'bulk' && (
+                <bdi dir="ltr">+{fmt(result.kgToGain, 1)}</bdi>
+              )}
+              {input.planMode === 'maintain' && fmt(0, 1)}
               <span className="ms-1 text-[8px] text-indigo-300/60">
                 {t('unitKg')}
               </span>
@@ -305,9 +364,16 @@ export function StatsPanel({
           </div>
         </div>
         <p className="text-[16px] leading-tight text-indigo-300/60">
-          {input.goalMode === 'bodyfat'
-            ? t('muscleNote', { min: fmt(result.minSafeWeightKg, 1) })
-            : t('finalBfNote', { pct: fmt(result.goalBodyFatPct, 1) })}
+          {input.planMode === 'maintain'
+            ? t('maintainTargetNote')
+            : input.planMode === 'bulk'
+              ? t('bulkTargetNote', {
+                  kg: fmt(result.kgToGain, 1),
+                  pct: fmt(result.goalBodyFatPct, 1),
+                })
+              : input.goalMode === 'bodyfat'
+                ? t('muscleNote', { min: fmt(result.minSafeWeightKg, 1) })
+                : t('finalBfNote', { pct: fmt(result.goalBodyFatPct, 1) })}
         </p>
 
         <Field label={t('startDate')} htmlFor="startDate">

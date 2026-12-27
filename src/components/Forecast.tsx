@@ -19,6 +19,7 @@ export function Forecast({
   lang: Lang;
 }) {
   const extra = result.extraKcalPerDay;
+  const mode = result.planMode;
   const energyKey: Record<EnergyStatus, StringKey> = {
     low: 'energyLow',
     moderate: 'energyModerate',
@@ -30,6 +31,36 @@ export function Forecast({
       : result.energyStatus === 'moderate'
         ? 'text-amber-300'
         : 'text-emerald-300';
+  const tagText =
+    mode === 'cut'
+      ? `${t('result')} · ${fmt(result.pacePct, 2)}%`
+      : mode === 'bulk'
+        ? `${t('modeBulk')} · +${fmt(result.pacePct, 2)}%`
+        : t('modeMaintain');
+  const proteinNoteKey: StringKey =
+    mode === 'cut'
+      ? 'proteinNoteCut'
+      : mode === 'bulk'
+        ? 'proteinNoteBulk'
+        : 'proteinNoteMaintain';
+  const totalKcalLabel =
+    mode === 'cut'
+      ? t('totalKcal')
+      : mode === 'bulk'
+        ? t('totalKcalSurplus')
+        : t('totalKcalMaintain');
+  const totalKcalNote =
+    mode === 'cut'
+      ? t('totalKcalNote')
+      : mode === 'bulk'
+        ? t('totalKcalSurplusNote')
+        : t('totalKcalMaintainNote');
+  const firstCellLabel =
+    mode === 'cut'
+      ? t('heroDeficitDays')
+      : mode === 'bulk'
+        ? t('heroBulkDays')
+        : t('heroMaintainDays');
 
   return (
     <div className="flex flex-col gap-4">
@@ -39,9 +70,7 @@ export function Forecast({
             <span className="pixel-blink inline-block h-2.5 w-2.5 bg-gold" />
             {t('heroTitle')}
           </span>
-          <span className="pixel-tag text-emerald-300">
-            {t('result')} · {fmt(result.pacePct, 2)}%
-          </span>
+          <span className="pixel-tag text-emerald-300">{tagText}</span>
         </div>
 
         <div className="mt-4 flex flex-wrap items-end gap-x-3 gap-y-1">
@@ -55,24 +84,56 @@ export function Forecast({
 
         <div className="mt-4 grid grid-cols-2 gap-2 @xl:grid-cols-4">
           <HeroCell
-            label={t('heroDeficitDays')}
-            value={fmt(result.deficitDays)}
+            label={firstCellLabel}
+            value={fmt(
+              mode === 'cut' ? result.deficitDays : result.totalDays,
+            )}
             unit={t('days')}
             tone="text-cyan-300"
           />
-          <HeroCell
-            label={t('heroBreakDays')}
-            value={fmt(result.breakDays)}
-            unit={t('days')}
-            tone="text-emerald-300"
-          />
+          {mode === 'cut' && (
+            <HeroCell
+              label={t('heroBreakDays')}
+              value={fmt(result.breakDays)}
+              unit={t('days')}
+              tone="text-emerald-300"
+            />
+          )}
+          {mode === 'bulk' && (
+            <HeroCell
+              label={t('heroDailySurplus')}
+              value={<bdi dir="ltr">+{fmt(result.dailySurplus)}</bdi>}
+              unit={t('perDay')}
+              tone="text-emerald-300"
+            />
+          )}
+          {mode === 'maintain' && (
+            <HeroCell
+              label={t('heroDailyDelta')}
+              value={<bdi dir="ltr">0</bdi>}
+              unit={t('perDay')}
+              tone="text-emerald-300"
+            />
+          )}
           <HeroCell
             label={t('heroDelta')}
             value={
-              <bdi dir="ltr">−{fmt(result.kgToLose, 1)}</bdi>
+              <bdi dir="ltr">
+                {mode === 'cut'
+                  ? `−${fmt(result.kgToLose, 1)}`
+                  : mode === 'bulk'
+                    ? `+${fmt(result.kgToGain, 1)}`
+                    : '0'}
+              </bdi>
             }
             unit={t('unitKg')}
-            tone="text-rose-300"
+            tone={
+              mode === 'cut'
+                ? 'text-rose-300'
+                : mode === 'bulk'
+                  ? 'text-emerald-300'
+                  : 'text-indigo-100'
+            }
           />
           <HeroCell
             label={t('heroFinal')}
@@ -81,6 +142,20 @@ export function Forecast({
             tone="text-indigo-100"
           />
         </div>
+
+        {mode === 'bulk' && (
+          <p className="mt-4 border-t-2 border-dashed border-[#2a3159] pt-3 text-[15px] leading-snug text-emerald-200/80">
+            {t('bulkGuidance', {
+              kg: fmt(result.kgPerWeek, 2),
+              pct: fmt(result.pacePct, 2),
+            })}
+          </p>
+        )}
+        {mode === 'maintain' && (
+          <p className="mt-4 border-t-2 border-dashed border-[#2a3159] pt-3 text-[15px] leading-snug text-emerald-200/80">
+            {t('maintainGuidance')}
+          </p>
+        )}
       </section>
 
       <Warnings
@@ -99,22 +174,42 @@ export function Forecast({
           icon="▓"
         />
         <StatCard
-          label={t('totalKcal')}
+          label={totalKcalLabel}
           value={fmt(result.totalKcal)}
           unit={t('kcal')}
-          note={t('totalKcalNote')}
+          note={totalKcalNote}
           icon="█"
         />
-        <StatCard
-          label={t('startDeficit')}
-          value={
-            <bdi dir="ltr">−{fmt(result.dailyDeficit)}</bdi>
-          }
-          unit={t('perDay')}
-          note={t('startDeficitNote', { kg: fmt(result.kgPerWeek, 2) })}
-          tone={result.warnings.includes('aggressive') ? 'danger' : 'default'}
-          icon="▼"
-        />
+        {mode === 'cut' && (
+          <StatCard
+            label={t('startDeficit')}
+            value={<bdi dir="ltr">−{fmt(result.dailyDeficit)}</bdi>}
+            unit={t('perDay')}
+            note={t('startDeficitNote', { kg: fmt(result.kgPerWeek, 2) })}
+            tone={result.warnings.includes('aggressive') ? 'danger' : 'default'}
+            icon="▼"
+          />
+        )}
+        {mode === 'bulk' && (
+          <StatCard
+            label={t('startSurplus')}
+            value={<bdi dir="ltr">+{fmt(result.dailySurplus)}</bdi>}
+            unit={t('perDay')}
+            note={t('startSurplusNote', { kg: fmt(result.kgPerWeek, 2) })}
+            tone={result.warnings.includes('bulkFast') ? 'danger' : 'emerald'}
+            icon="▲"
+          />
+        )}
+        {mode === 'maintain' && (
+          <StatCard
+            label={t('startMaintain')}
+            value={<bdi dir="ltr">0</bdi>}
+            unit={t('perDay')}
+            note={t('startMaintainNote', { tdee: fmt(result.tdee) })}
+            tone="emerald"
+            icon="="
+          />
+        )}
         <StatCard
           label={t('startCalories')}
           value={fmt(result.adjustedCalories)}
@@ -122,7 +217,9 @@ export function Forecast({
           note={
             extra > 0
               ? t('startCaloriesNote', { extra: ltr(`+${fmt(extra)}`) })
-              : t('startCaloriesNotePlain', { tdee: fmt(result.tdee) })
+              : mode === 'bulk'
+                ? t('startCaloriesBulkNotePlain', { tdee: fmt(result.tdee) })
+                : t('startCaloriesNotePlain', { tdee: fmt(result.tdee) })
           }
           tone="gold"
           icon="♥"
@@ -131,7 +228,7 @@ export function Forecast({
           label={t('protein')}
           value={fmt(result.proteinG)}
           unit={t('gramsPerDay')}
-          note={t('proteinNote')}
+          note={t(proteinNoteKey)}
           tone="emerald"
           icon="✚"
         />

@@ -13,6 +13,7 @@ import { PacePanel } from './components/PacePanel';
 import { Forecast } from './components/Forecast';
 import { StepsPanel } from './components/StepsPanel';
 import { Timeline } from './components/Timeline';
+import { MacroPanel } from './components/MacroPanel';
 
 const STORAGE_KEY = 'shred-quest.save.v1';
 
@@ -31,7 +32,9 @@ const DEFAULT_INPUT: CalculatorInput = {
   calibrationMultiplier: 1,
   knowsBodyFat: false,
   bodyFatPct: 22,
+  planMode: 'cut',
   goalMode: 'weight',
+  macroPref: 'balanced',
   targetWeightKg: 80,
   targetBodyFatPct: 15,
   startDate: '',
@@ -75,6 +78,13 @@ function loadSave(): Save {
         Number.isFinite(stored.calibrationMultiplier)
           ? stored.calibrationMultiplier
           : 1,
+      planMode: stored.planMode === 'maintain' || stored.planMode === 'bulk'
+        ? stored.planMode
+        : 'cut',
+      macroPref:
+        stored.macroPref === 'higher_carb' || stored.macroPref === 'lower_carb'
+          ? stored.macroPref
+          : 'balanced',
       goalMode: stored.goalMode === 'bodyfat' ? 'bodyfat' : 'weight',
       knowsBodyFat: Boolean(stored.knowsBodyFat),
       muscleAdvanced: Boolean(stored.muscleAdvanced),
@@ -100,6 +110,13 @@ function loadSave(): Save {
       'calibrationMultiplier',
     ] as const) {
       if (!Number.isFinite(input[key])) input[key] = fallback.input[key];
+    }
+    if (
+      input.planMode === 'bulk' &&
+      input.targetWeightKg <= input.weightKg + 0.1
+    ) {
+      input.targetWeightKg =
+        Math.round(input.weightKg * 1.05 * 10) / 10;
     }
     return {
       input,
@@ -269,6 +286,12 @@ export default function App() {
           </div>
           <div className="flex flex-col gap-5 lg:col-span-7">
             <Forecast result={result} t={t} lang={lang} />
+            <MacroPanel
+              input={input}
+              result={result}
+              t={t}
+              onChange={onChange}
+            />
             <StepsPanel
               input={input}
               result={result}
