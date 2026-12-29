@@ -5,11 +5,17 @@ import {
   BULK_PACE_MIN,
   calculate,
   clamp,
+  WORKOUT_MINUTES_MAX,
+  WORKOUT_MINUTES_MIN,
+  WORKOUT_SESSIONS_MAX,
+  WORKOUT_SESSIONS_MIN,
+  WORKOUT_TYPES,
   type CalcResult,
   type CalculatorInput,
   type GoalMode,
   type PlanMode,
   type Sex,
+  type WorkoutSlot,
   type WorkoutType,
 } from '../calculator';
 import type { StringKey, Translate } from '../i18n';
@@ -71,6 +77,42 @@ export function StatsPanel({
         ? 'modeBulkSub'
         : 'modeMaintainSub';
 
+  const updateWorkoutSlot = (id: string, patch: Partial<WorkoutSlot>) => {
+    onChange({
+      workoutSlots: input.workoutSlots.map((slot) =>
+        slot.id === id ? { ...slot, ...patch } : slot,
+      ),
+    });
+  };
+
+  const addWorkoutSlot = () => {
+    const existingIds = new Set(input.workoutSlots.map((slot) => slot.id));
+    const baseId = `slot-${Date.now().toString(36)}`;
+    let id = baseId;
+    let suffix = 1;
+    while (existingIds.has(id)) {
+      id = `${baseId}-${suffix}`;
+      suffix += 1;
+    }
+    onChange({
+      workoutSlots: [
+        ...input.workoutSlots,
+        {
+          id,
+          type: 'bodyweight',
+          sessionsPerWeek: 3,
+          minutesPerSession: 30,
+        },
+      ],
+    });
+  };
+
+  const removeWorkoutSlot = (id: string) => {
+    onChange({
+      workoutSlots: input.workoutSlots.filter((slot) => slot.id !== id),
+    });
+  };
+
   return (
     <Panel title={t('aboutYou')} sub={t('aboutYouSub')}>
       <div className="flex flex-col gap-4">
@@ -122,47 +164,131 @@ export function StatsPanel({
           </Field>
         </div>
 
-        <div className="grid grid-cols-3 gap-2">
-          <Field label={t('workoutsPerWeek')} htmlFor="workoutsPerWeek">
-            <NumberField
-              id="workoutsPerWeek"
-              ariaLabel={t('workoutsPerWeek')}
-              value={input.workoutsPerWeek}
-              min={0}
-              max={14}
-              onChange={(workoutsPerWeek) =>
-                onChange({ workoutsPerWeek: clamp(workoutsPerWeek, 0, 14) })
-              }
-            />
-          </Field>
-          <Field label={t('workoutMinutes')} htmlFor="workoutMinutes">
-            <NumberField
-              id="workoutMinutes"
-              ariaLabel={t('workoutMinutes')}
-              value={input.workoutMinutes}
-              min={15}
-              max={180}
-              onChange={(workoutMinutes) =>
-                onChange({ workoutMinutes: clamp(workoutMinutes, 15, 180) })
-              }
-            />
-          </Field>
-          <Field label={t('workoutType')} htmlFor="workoutType">
-            <select
-              id="workoutType"
-              className="pixel-input text-[10px] leading-[1.6]"
-              value={input.workoutType}
-              onChange={(event) =>
-                onChange({ workoutType: event.target.value as WorkoutType })
-              }
-            >
-              {(['strength', 'bodyweight', 'moderate_cardio', 'hiit'] as WorkoutType[]).map((key) => (
-                <option key={key} value={key}>
-                  {t(`workout_${key}` as StringKey)}
-                </option>
-              ))}
-            </select>
-          </Field>
+        <div className="flex flex-col gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+            <span className="min-w-0 break-words font-pixel text-[8px] leading-[1.7] text-indigo-300/70 sm:text-[9px]">
+              {t('workoutBuilder')}
+            </span>
+            <span className="shrink-0 whitespace-nowrap font-pixel text-[8px] leading-[1.7] text-cyan-300 rtl:text-[9px]">
+              {fmt(result.workoutKcal)}{' '}
+              <span className="text-indigo-300/55">
+                {t('kcalPerDayShort')}
+              </span>
+            </span>
+          </div>
+          {input.workoutSlots.length === 0 && (
+            <p className="pixel-inset px-3 py-2.5 text-[15px] leading-tight text-indigo-300/60">
+              {t('workoutEmpty')}
+            </p>
+          )}
+          <div className="flex flex-col gap-2.5">
+            {input.workoutSlots.map((slot, index) => (
+              <div
+                key={slot.id}
+                className="pixel-inset flex min-w-0 flex-col gap-2 p-2.5"
+              >
+                <div className="flex min-w-0 items-center justify-between gap-2">
+                  <span className="min-w-0 break-words font-pixel text-[8px] leading-[1.7] text-indigo-200 rtl:text-[9px]">
+                    {t('workoutSlot', { n: index + 1 })}
+                  </span>
+                  <span className="flex shrink-0 items-center gap-1.5">
+                    <span className="whitespace-nowrap font-pixel text-[7px] leading-[1.7] text-cyan-300 rtl:text-[8px]">
+                      {t('workoutSlotKcal', {
+                        kcal: fmt(
+                          result.workoutBreakdown[index]?.kcalPerDay ?? 0,
+                        ),
+                      })}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => removeWorkoutSlot(slot.id)}
+                      aria-label={`${t('removeWorkout')} ${index + 1}`}
+                      title={t('removeWorkout')}
+                      className="pixel-btn whitespace-nowrap px-2 py-1 font-pixel text-[8px] leading-none rtl:text-[9px]"
+                      data-tone="danger"
+                    >
+                      ×
+                    </button>
+                  </span>
+                </div>
+                <div className="min-w-0">
+                  <label
+                    htmlFor={`workout-type-${slot.id}`}
+                    className="mb-1 block break-words font-pixel text-[7px] leading-[1.7] text-indigo-300/60 rtl:text-[8px]"
+                  >
+                    {t('workoutType')}
+                  </label>
+                  <select
+                    id={`workout-type-${slot.id}`}
+                    className="pixel-input text-[10px] leading-[1.6] rtl:text-[12px]"
+                    value={slot.type}
+                    onChange={(event) =>
+                      updateWorkoutSlot(slot.id, {
+                        type: event.target.value as WorkoutType,
+                      })
+                    }
+                  >
+                    {WORKOUT_TYPES.map((key) => (
+                      <option key={key} value={key}>
+                        {t(`workout_${key}` as StringKey)}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <Field
+                    label={t('workoutsPerWeek')}
+                    htmlFor={`workout-sessions-${slot.id}`}
+                  >
+                    <NumberField
+                      id={`workout-sessions-${slot.id}`}
+                      ariaLabel={t('workoutsPerWeek')}
+                      value={slot.sessionsPerWeek}
+                      min={WORKOUT_SESSIONS_MIN}
+                      max={WORKOUT_SESSIONS_MAX}
+                      onChange={(sessionsPerWeek) =>
+                        updateWorkoutSlot(slot.id, {
+                          sessionsPerWeek: clamp(
+                            Math.round(sessionsPerWeek),
+                            WORKOUT_SESSIONS_MIN,
+                            WORKOUT_SESSIONS_MAX,
+                          ),
+                        })
+                      }
+                    />
+                  </Field>
+                  <Field
+                    label={t('workoutMinutes')}
+                    htmlFor={`workout-minutes-${slot.id}`}
+                  >
+                    <NumberField
+                      id={`workout-minutes-${slot.id}`}
+                      ariaLabel={t('workoutMinutes')}
+                      value={slot.minutesPerSession}
+                      min={WORKOUT_MINUTES_MIN}
+                      max={WORKOUT_MINUTES_MAX}
+                      onChange={(minutesPerSession) =>
+                        updateWorkoutSlot(slot.id, {
+                          minutesPerSession: clamp(
+                            Math.round(minutesPerSession),
+                            WORKOUT_MINUTES_MIN,
+                            WORKOUT_MINUTES_MAX,
+                          ),
+                        })
+                      }
+                    />
+                  </Field>
+                </div>
+              </div>
+            ))}
+          </div>
+          <button
+            type="button"
+            onClick={addWorkoutSlot}
+            className="pixel-btn w-full whitespace-nowrap px-3 py-2 font-pixel text-[8px] leading-[1.7] rtl:text-[9px]"
+          >
+            {t('addWorkout')}
+          </button>
         </div>
 
         <div className="pixel-inset grid grid-cols-2 gap-2 p-2.5">

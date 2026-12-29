@@ -2,9 +2,17 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ACTIVITY_FACTORS,
   calculate,
+  clamp,
   todayIso,
+  WORKOUT_MINUTES_MAX,
+  WORKOUT_MINUTES_MIN,
+  WORKOUT_SESSIONS_MAX,
+  WORKOUT_SESSIONS_MIN,
+  WORKOUT_TYPES,
   type ActivityKey,
   type CalculatorInput,
+  type WorkoutSlot,
+  type WorkoutType,
 } from './calculator';
 import { translate, type Lang, type StringKey } from './i18n';
 import { fmt } from './format';
@@ -41,15 +49,112 @@ const DEFAULT_INPUT: CalculatorInput = {
   pacePct: 0.5,
   extraSteps: 0,
   stepsMode: 'extra',
-  workoutsPerWeek: 3,
-  workoutMinutes: 45,
-  workoutType: 'moderate_cardio',
+  workoutSlots: [
+    {
+      id: 'slot-1',
+      type: 'walking',
+      sessionsPerWeek: 3,
+      minutesPerSession: 45,
+    },
+  ],
   muscleAdvanced: false,
   lateStage: false,
   lostOver10Pct: false,
 };
 
 const ACTIVITIES = Object.keys(ACTIVITY_FACTORS) as ActivityKey[];
+
+const LEGACY_WORKOUT_TYPES: Record<string, WorkoutType> = {
+  strength: 'strength',
+  bodyweight: 'bodyweight',
+  moderate_cardio: 'walking',
+  hiit: 'hiit',
+};
+
+function sanitizeWorkoutSlots(value: unknown): WorkoutSlot[] | null {
+  if (!Array.isArray(value)) return null;
+  return value
+    .filter(
+      (item): item is Record<string, unknown> =>
+        typeof item === 'object' && item !== null,
+    )
+    .map((raw, index) => {
+      const rawType = raw.type;
+      const type: WorkoutType =
+        typeof rawType === 'string' &&
+        WORKOUT_TYPES.includes(rawType as WorkoutType)
+          ? (rawType as WorkoutType)
+          : 'bodyweight';
+      const sessionsRaw =
+        typeof raw.sessionsPerWeek === 'number' &&
+        Number.isFinite(raw.sessionsPerWeek)
+          ? raw.sessionsPerWeek
+          : WORKOUT_SESSIONS_MIN;
+      const minutesRaw =
+        typeof raw.minutesPerSession === 'number' &&
+        Number.isFinite(raw.minutesPerSession)
+          ? raw.minutesPerSession
+          : 30;
+      return {
+        id:
+          typeof raw.id === 'string' && raw.id.length > 0
+            ? raw.id
+            : `slot-${index + 1}`,
+        type,
+        sessionsPerWeek: clamp(
+          Math.round(sessionsRaw),
+          WORKOUT_SESSIONS_MIN,
+          WORKOUT_SESSIONS_MAX,
+        ),
+        minutesPerSession: clamp(
+          Math.round(minutesRaw),
+          WORKOUT_MINUTES_MIN,
+          WORKOUT_MINUTES_MAX,
+        ),
+      };
+    });
+}
+
+function migrateLegacyWorkoutSlots(
+  stored: Record<string, unknown>,
+  fallbackSlot: WorkoutSlot,
+): WorkoutSlot[] {
+  const hasLegacy = ['workoutType', 'workoutsPerWeek', 'workoutMinutes'].some(
+    (key) => key in stored,
+  );
+  if (!hasLegacy) return [fallbackSlot];
+  const legacySessions =
+    typeof stored.workoutsPerWeek === 'number' &&
+    Number.isFinite(stored.workoutsPerWeek)
+      ? stored.workoutsPerWeek
+      : fallbackSlot.sessionsPerWeek;
+  if (legacySessions <= 0) return [];
+  const legacyType =
+    typeof stored.workoutType === 'string'
+      ? LEGACY_WORKOUT_TYPES[stored.workoutType]
+      : undefined;
+  const legacyMinutes =
+    typeof stored.workoutMinutes === 'number' &&
+    Number.isFinite(stored.workoutMinutes)
+      ? stored.workoutMinutes
+      : fallbackSlot.minutesPerSession;
+  return [
+    {
+      id: fallbackSlot.id,
+      type: legacyType ?? fallbackSlot.type,
+      sessionsPerWeek: clamp(
+        Math.round(legacySessions),
+        WORKOUT_SESSIONS_MIN,
+        WORKOUT_SESSIONS_MAX,
+      ),
+      minutesPerSession: clamp(
+        Math.round(legacyMinutes),
+        WORKOUT_MINUTES_MIN,
+        WORKOUT_MINUTES_MAX,
+      ),
+    },
+  ];
+}
 
 function loadSave(): Save {
   const fallback: Save = {
@@ -60,16 +165,37 @@ function loadSave(): Save {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return fallback;
-    const parsed = JSON.parse(raw) as Partial<Save>;
-    const stored = (parsed.input ?? {}) as Partial<CalculatorInput>;
+    const parsed = JSON.parse(raw) as {
+      input?: unknown;
+      lang?: unknown;
+      scanlines?: unknown;
+    };
+    const storedInput = (
+      typeof parsed.input === 'object' && parsed.input !== null
+        ? parsed.input
+        : {}
+    ) as Record<string, unknown>;
+    const stored = storedInput as Partial<CalculatorInput>;
+    const cleaned: Partial<CalculatorInput> & Record<string, unknown> = {
+      ...stored,
+    };
+    delete cleaned.workoutType;
+    delete cleaned.workoutsPerWeek;
+    delete cleaned.workoutMinutes;
+    const sanitizedSlots = sanitizeWorkoutSlots(storedInput.workoutSlots);
+    const workoutSlots =
+      sanitizedSlots !== null
+        ? sanitizedSlots
+        : migrateLegacyWorkoutSlots(
+            storedInput,
+            fallback.input.workoutSlots[0],
+          );
     const input: CalculatorInput = {
       ...fallback.input,
-      ...stored,
+      ...cleaned,
+      workoutSlots,
       sex: stored.sex === 'female' ? 'female' : 'male',
       stepsMode: stored.stepsMode === 'total' ? 'total' : 'extra',
-      workoutType: ['strength', 'bodyweight', 'moderate_cardio', 'hiit'].includes(stored.workoutType as string)
-        ? (stored.workoutType as CalculatorInput['workoutType'])
-        : 'moderate_cardio',
       activity: ACTIVITIES.includes(stored.activity as ActivityKey)
         ? (stored.activity as ActivityKey)
         : 'moderate',
@@ -105,8 +231,6 @@ function loadSave(): Save {
       'targetBodyFatPct',
       'pacePct',
       'extraSteps',
-      'workoutsPerWeek',
-      'workoutMinutes',
       'calibrationMultiplier',
     ] as const) {
       if (!Number.isFinite(input[key])) input[key] = fallback.input[key];

@@ -11,8 +11,45 @@ export type GoalMode = 'weight' | 'bodyfat';
 export type PlanMode = 'cut' | 'maintain' | 'bulk';
 export type MacroPref = 'balanced' | 'higher_carb' | 'lower_carb';
 export type PaceKey = 'slow' | 'medium' | 'fast';
-export type WorkoutType = 'strength' | 'bodyweight' | 'moderate_cardio' | 'hiit';
+export type WorkoutType = 'bodyweight' | 'running' | 'strength' | 'hiit' | 'walking';
 export type StepsMode = 'extra' | 'total';
+
+export const WORKOUT_TYPES: WorkoutType[] = [
+  'bodyweight',
+  'running',
+  'strength',
+  'hiit',
+  'walking',
+];
+
+export const WORKOUT_MET: Record<WorkoutType, number> = {
+  bodyweight: 6,
+  running: 9,
+  strength: 5,
+  hiit: 9,
+  walking: 4,
+};
+
+export interface WorkoutSlot {
+  id: string;
+  type: WorkoutType;
+  sessionsPerWeek: number;
+  minutesPerSession: number;
+}
+
+export interface WorkoutSlotBreakdown {
+  id: string;
+  type: WorkoutType;
+  sessionsPerWeek: number;
+  minutesPerSession: number;
+  met: number;
+  kcalPerDay: number;
+}
+
+export const WORKOUT_SESSIONS_MIN = 1;
+export const WORKOUT_SESSIONS_MAX = 7;
+export const WORKOUT_MINUTES_MIN = 10;
+export const WORKOUT_MINUTES_MAX = 180;
 
 export const ACTIVITY_FACTORS: Record<ActivityKey, number> = {
   sedentary: 1.2,
@@ -76,9 +113,7 @@ export interface CalculatorInput {
   pacePct: number; // % of body weight per week
   extraSteps: number;
   stepsMode: StepsMode;
-  workoutsPerWeek: number;
-  workoutMinutes: number;
-  workoutType: WorkoutType;
+  workoutSlots: WorkoutSlot[];
   muscleAdvanced: boolean;
   lateStage: boolean;
   lostOver10Pct: boolean;
@@ -132,6 +167,7 @@ export interface CalcResult {
   baselineKcal: number;
   tefKcal: number;
   workoutKcal: number;
+  workoutBreakdown: WorkoutSlotBreakdown[];
   stepsKcal: number;
   calibrationMultiplier: number;
   targetCalories: number;
@@ -364,29 +400,57 @@ export function calculate(input: CalculatorInput): CalcResult {
 
   // Precision activity builder inputs.
   const stepsMode: StepsMode = input.stepsMode === 'total' ? 'total' : 'extra';
-  const workoutsPerWeek = clamp(Math.round(input.workoutsPerWeek || 0), 0, 14);
-  const workoutMinutes = clamp(Math.round(input.workoutMinutes || 30), 15, 180);
-  const workoutType: WorkoutType = (
-    ['strength', 'bodyweight', 'moderate_cardio', 'hiit'] as WorkoutType[]
-  ).includes(input.workoutType)
-    ? input.workoutType
-    : 'moderate_cardio';
+  const workoutSlots: WorkoutSlot[] = (
+    Array.isArray(input.workoutSlots) ? input.workoutSlots : []
+  ).map((slot, index) => ({
+    id:
+      typeof slot?.id === 'string' && slot.id.length > 0
+        ? slot.id
+        : `slot-${index + 1}`,
+    type: WORKOUT_TYPES.includes(slot?.type as WorkoutType)
+      ? (slot.type as WorkoutType)
+      : 'bodyweight',
+    sessionsPerWeek: clamp(
+      Math.round(
+        Number.isFinite(slot?.sessionsPerWeek)
+          ? slot.sessionsPerWeek
+          : WORKOUT_SESSIONS_MIN,
+      ),
+      WORKOUT_SESSIONS_MIN,
+      WORKOUT_SESSIONS_MAX,
+    ),
+    minutesPerSession: clamp(
+      Math.round(
+        Number.isFinite(slot?.minutesPerSession)
+          ? slot.minutesPerSession
+          : 30,
+      ),
+      WORKOUT_MINUTES_MIN,
+      WORKOUT_MINUTES_MAX,
+    ),
+  }));
 
-  const WORKOUT_MET: Record<WorkoutType, number> = {
-    strength: 5,
-    bodyweight: 6,
-    moderate_cardio: 7,
-    hiit: 9,
-  };
   // Transparent, weight/intake-aware background model (no manual NEAT tier).
   // 1) A small documented non-exercise baseline covers fidgeting, posture and
   //    other movement not captured by the workout/step plan.
   // 2) TEF (thermic effect of food) scales with energy intake and protein:
   //    ~10% of energy plus a premium for protein's higher thermic cost.
   const AUTO_BASELINE_KCAL = 150;
+  const workoutSlotKcal = (slot: WorkoutSlot): number =>
+    (slot.sessionsPerWeek *
+      slot.minutesPerSession *
+      WORKOUT_MET[slot.type] *
+      weightKg) /
+    60 /
+    7;
   const workoutKcal = Math.round(
-    (WORKOUT_MET[workoutType] * 3.5 * weightKg) / 200 * workoutMinutes * workoutsPerWeek / 7,
+    workoutSlots.reduce((sum, slot) => sum + workoutSlotKcal(slot), 0),
   );
+  const workoutBreakdown: WorkoutSlotBreakdown[] = workoutSlots.map((slot) => ({
+    ...slot,
+    met: WORKOUT_MET[slot.type],
+    kcalPerDay: Math.round(workoutSlotKcal(slot)),
+  }));
   const rawSteps = clamp(input.extraSteps || 0, 0, 50000);
   const effectiveSteps = stepsMode === 'total' ? Math.max(0, rawSteps - 5000) : rawSteps;
   const stepsKcal = Math.round((weightKg * 5 * effectiveSteps) / 10000);
@@ -690,6 +754,7 @@ export function calculate(input: CalculatorInput): CalcResult {
     baselineKcal,
     tefKcal,
     workoutKcal,
+    workoutBreakdown,
     stepsKcal,
     targetCalories: dailyCalories,
     proteinG,
