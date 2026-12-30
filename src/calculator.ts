@@ -81,6 +81,12 @@ export const BREAK_DAYS = 14;
 export const MAINTAIN_HORIZON_DAYS = 84;
 export const FAT_MIN_PER_KG = 0.6;
 export const FAT_MIN_KCAL_SHARE = 0.18;
+/**
+ * Baseline walking already covered by the automatic background/TEF buffer.
+ * In total-daily-steps mode this allowance is subtracted from the user's total
+ * target before computing stepsKcal so baseline movement is never counted twice.
+ */
+export const INCLUDED_BASELINE_STEPS = 5000;
 
 export interface Macros {
   calories: number;
@@ -169,6 +175,8 @@ export interface CalcResult {
   workoutKcal: number;
   workoutBreakdown: WorkoutSlotBreakdown[];
   stepsKcal: number;
+  includedBaselineSteps: number;
+  netSteps: number;
   calibrationMultiplier: number;
   targetCalories: number;
   adjustedCalories: number;
@@ -452,8 +460,17 @@ export function calculate(input: CalculatorInput): CalcResult {
     kcalPerDay: Math.round(workoutSlotKcal(slot)),
   }));
   const rawSteps = clamp(input.extraSteps || 0, 0, 50000);
-  const effectiveSteps = stepsMode === 'total' ? Math.max(0, rawSteps - 5000) : rawSteps;
-  const stepsKcal = Math.round((weightKg * 5 * effectiveSteps) / 10000);
+  // In 'total' mode rawSteps is the user's full daily step target. The
+  // automatic background/TEF buffer already covers INCLUDED_BASELINE_STEPS
+  // walking, so subtract that allowance (clamped at zero) to avoid
+  // double-counting. In explicit 'extra' mode every entered step is additional.
+  const includedBaselineSteps =
+    stepsMode === 'total' ? INCLUDED_BASELINE_STEPS : 0;
+  const netSteps =
+    stepsMode === 'total'
+      ? Math.max(0, rawSteps - includedBaselineSteps)
+      : rawSteps;
+  const stepsKcal = Math.round((weightKg * 5 * netSteps) / 10000);
 
   const energyForTef = bmr + workoutKcal + stepsKcal;
   const baselineKcal = AUTO_BASELINE_KCAL;
@@ -756,6 +773,8 @@ export function calculate(input: CalculatorInput): CalcResult {
     workoutKcal,
     workoutBreakdown,
     stepsKcal,
+    includedBaselineSteps,
+    netSteps,
     targetCalories: dailyCalories,
     proteinG,
     carbsG: macros.carbsG,

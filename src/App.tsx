@@ -48,7 +48,7 @@ const DEFAULT_INPUT: CalculatorInput = {
   startDate: '',
   pacePct: 0.5,
   extraSteps: 0,
-  stepsMode: 'extra',
+  stepsMode: 'total',
   workoutSlots: [
     {
       id: 'slot-1',
@@ -195,7 +195,7 @@ function loadSave(): Save {
       ...cleaned,
       workoutSlots,
       sex: stored.sex === 'female' ? 'female' : 'male',
-      stepsMode: stored.stepsMode === 'total' ? 'total' : 'extra',
+      stepsMode: stored.stepsMode === 'extra' ? 'extra' : 'total',
       activity: ACTIVITIES.includes(stored.activity as ActivityKey)
         ? (stored.activity as ActivityKey)
         : 'moderate',

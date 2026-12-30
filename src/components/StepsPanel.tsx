@@ -7,7 +7,7 @@ import type { Translate } from '../i18n';
 import { fmt } from '../format';
 import { Panel, Slider } from './ui';
 
-const STEP_PRESETS = [0, 2500, 5000, 10000, 15000];
+const STEP_PRESETS = [0, 5000, 8000, 10000, 12000, 15000, 20000];
 
 export function StepsPanel({
   input,
@@ -21,7 +21,8 @@ export function StepsPanel({
   onChange: (patch: Partial<CalculatorInput>) => void;
 }) {
   const steps = clamp(input.extraSteps, 0, 50000);
-  const totalMode = input.stepsMode === 'total';
+  const totalMode = input.stepsMode !== 'extra';
+  const stepsLabel = totalMode ? t('stepsTotalLabel') : t('extraSteps');
 
   return (
     <Panel title={t('stepsTitle')} sub={t('stepsSub')}>
@@ -29,10 +30,12 @@ export function StepsPanel({
         <div className="flex flex-wrap items-end justify-between gap-2">
           <div>
             <p className="font-pixel text-[8px] leading-[1.7] text-indigo-300/70">
-              {t('extraSteps')}
+              {stepsLabel}
             </p>
             <p className="mt-1 whitespace-nowrap font-pixel text-[18px] leading-[1.5] text-gold">
-              <bdi dir="ltr">+{fmt(steps)}</bdi>
+              <bdi dir="ltr">
+                {totalMode ? fmt(steps) : `+${fmt(steps)}`}
+              </bdi>
               <span className="ms-1 font-pixel text-[8px] text-indigo-300/60 rtl:text-[9px]">
                 {t('stepsUnit')}
               </span>
@@ -73,7 +76,7 @@ export function StepsPanel({
         </div>
 
         <Slider
-          ariaLabel={t('extraSteps')}
+          ariaLabel={stepsLabel}
           value={steps}
           min={0}
           max={totalMode ? 50000 : 20000}
@@ -92,18 +95,30 @@ export function StepsPanel({
               aria-pressed={steps === preset}
               className="pixel-btn whitespace-nowrap px-2 py-1.5 font-pixel text-[7px] rtl:text-[8px]"
             >
-              <bdi dir="ltr">+{fmt(preset)}</bdi>
+              <bdi dir="ltr">
+                {totalMode ? fmt(preset) : `+${fmt(preset)}`}
+              </bdi>
             </button>
           ))}
-          <button
-            type="button"
-            onClick={() => onChange({ extraSteps: 20000 })}
-            data-selected={steps === 20000}
-            aria-pressed={steps === 20000}
-            className="pixel-btn whitespace-nowrap px-2 py-1.5 font-pixel text-[7px] rtl:text-[8px]"
-          >
-            <bdi dir="ltr">+20k</bdi>
-          </button>
+        </div>
+
+        <div className="pixel-inset min-w-0 px-3 py-2">
+          <p className="break-words font-pixel text-[7px] leading-[1.8] text-indigo-300/55 rtl:text-[8px]">
+            {t('stepsNetCounted')}
+          </p>
+          <p className="font-pixel text-[13px] text-cyan-300">
+            <bdi dir="ltr">{fmt(result.netSteps)}</bdi>
+            <span className="ms-1 text-[7px] text-indigo-300/60 rtl:text-[8px]">
+              {t('stepsUnit')}
+            </span>
+          </p>
+          <p className="mt-1 text-[14px] leading-tight text-indigo-300/55">
+            {totalMode
+              ? t('stepsIncludedBaseline', {
+                  n: fmt(result.includedBaselineSteps),
+                })
+              : t('stepsExtraNoBaseline')}
+          </p>
         </div>
 
         <div className="grid grid-cols-2 gap-2">
@@ -132,7 +147,11 @@ export function StepsPanel({
         </div>
 
         <p className="text-[15px] leading-tight text-indigo-300/55">
-          {totalMode ? t('stepsBaselineTotal') : t('stepsBaseline')}
+          {totalMode
+            ? t('stepsBaselineTotal', {
+                n: fmt(result.includedBaselineSteps),
+              })
+            : t('stepsBaseline')}
         </p>
       </div>
     </Panel>
