@@ -4,7 +4,7 @@ import {
   type CalculatorInput,
 } from '../calculator';
 import type { Translate } from '../i18n';
-import { fmt } from '../format';
+import { fmt, ltr } from '../format';
 import { Panel, Slider } from './ui';
 
 const STEP_PRESETS = [0, 5000, 8000, 10000, 12000, 15000, 20000];
@@ -153,6 +153,14 @@ export function StepsPanel({
               })
             : t('stepsBaseline')}
         </p>
+        {result.peakStepsKcal > 0 && result.lowStepDays > 0 && (
+          <p className="text-[15px] leading-tight text-cyan-300/70">
+            {t('effectiveStepsNote', {
+              avg: ltr(fmt(result.stepsKcal)),
+              peak: ltr(fmt(result.peakStepsKcal)),
+            })}
+          </p>
+        )}
       </div>
     </Panel>
   );

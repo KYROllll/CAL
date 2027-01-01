@@ -3,6 +3,11 @@ import {
   ACTIVITY_FACTORS,
   calculate,
   clamp,
+  CONSISTENCY_DEFAULT,
+  CONSISTENCY_MAX,
+  CONSISTENCY_MIN,
+  LOW_STEP_DAYS_DEFAULT,
+  LOW_STEP_DAYS_MAX,
   todayIso,
   WORKOUT_MINUTES_MAX,
   WORKOUT_MINUTES_MIN,
@@ -49,6 +54,8 @@ const DEFAULT_INPUT: CalculatorInput = {
   pacePct: 0.5,
   extraSteps: 0,
   stepsMode: 'total',
+  consistencyPct: CONSISTENCY_DEFAULT,
+  lowStepDays: LOW_STEP_DAYS_DEFAULT,
   workoutSlots: [
     {
       id: 'slot-1',
@@ -221,6 +228,26 @@ function loadSave(): Save {
         /^\d{4}-\d{2}-\d{2}$/.test(stored.startDate)
           ? stored.startDate
           : todayIso(),
+      // Migration for older saves without the real-world consistency layer:
+      // missing or invalid values fall back to safe, human defaults.
+      consistencyPct: clamp(
+        typeof stored.consistencyPct === 'number' &&
+          Number.isFinite(stored.consistencyPct)
+          ? stored.consistencyPct
+          : CONSISTENCY_DEFAULT,
+        CONSISTENCY_MIN,
+        CONSISTENCY_MAX,
+      ),
+      lowStepDays: clamp(
+        Math.round(
+          typeof stored.lowStepDays === 'number' &&
+            Number.isFinite(stored.lowStepDays)
+            ? stored.lowStepDays
+            : LOW_STEP_DAYS_DEFAULT,
+        ),
+        0,
+        LOW_STEP_DAYS_MAX,
+      ),
     };
     for (const key of [
       'age',

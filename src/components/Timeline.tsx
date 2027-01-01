@@ -1,6 +1,6 @@
 import { formatDate, type CalcResult, type PlanStage } from '../calculator';
 import type { Lang, StringKey, Translate } from '../i18n';
-import { fmt } from '../format';
+import { fmt, ltr } from '../format';
 import { Panel } from './ui';
 
 const STAGE_LABEL: Record<PlanStage['label'], StringKey> = {
@@ -93,11 +93,22 @@ export function Timeline({
             </div>
             <div className="min-w-0 text-end">
               <p className="font-pixel text-[7px] leading-[1.8] text-indigo-300/50">
-                {t('finishLabel')}
+                {result.optimisticDays !== result.totalDays
+                  ? t('realisticFinish')
+                  : t('finishLabel')}
               </p>
               <p className="font-body text-[16px] leading-tight text-gold">
                 {formatDate(result.finishDate, lang)}
               </p>
+              {mode !== 'maintain' &&
+                result.optimisticDays !== result.totalDays && (
+                  <p className="mt-1 text-[14px] leading-tight text-indigo-300/60">
+                    {t('optimisticFinish')}:{' '}
+                    <span className="text-cyan-300">
+                      {formatDate(result.optimisticFinishDate, lang)}
+                    </span>
+                  </p>
+                )}
             </div>
           </div>
         </div>
@@ -156,11 +167,26 @@ export function Timeline({
                 : t('taperOff')
               : mode === 'bulk'
                 ? t('bulkRateNote', {
-                    kg: fmt(result.kgPerWeek, 2),
-                    kcal: fmt(result.dailySurplus),
+                    kg: ltr(fmt(result.kgPerWeek, 2)),
+                    kcal: ltr(fmt(result.dailySurplus)),
                   })
                 : t('maintainRateNote')}
           </p>
+          <p className="mt-2 text-[15px] leading-tight text-indigo-300/55">
+            {t('timelineConsistencySummary', {
+              pct: ltr(`${fmt(result.consistencyPct)}%`),
+              active: ltr(fmt(7 - result.lowStepDays)),
+              low: ltr(fmt(result.lowStepDays)),
+              ratio: ltr(`${fmt(result.lowStepRatio * 100)}%`),
+            })}
+          </p>
+          {mode !== 'maintain' && result.consistencyPct < 100 && (
+            <p className="mt-1 text-[15px] leading-tight text-indigo-300/55">
+              {t('planConsistencyNote', {
+                pct: ltr(`${fmt(result.consistencyPct)}%`),
+              })}
+            </p>
+          )}
         </div>
       </div>
     </Panel>

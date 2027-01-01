@@ -81,6 +81,17 @@ export function Forecast({
         <p className="mt-1 font-pixel text-[17px] leading-[1.6] text-gold sm:text-[23px]">
           [{formatDate(result.finishDate, lang)}]
         </p>
+        {mode !== 'maintain' &&
+          result.optimisticDays !== result.totalDays && (
+            <p className="mt-1.5 text-[15px] leading-tight text-indigo-300/65">
+              {t('optimisticFinish')}:{' '}
+              <span className="font-pixel text-[9px] text-cyan-300 rtl:text-[10px]">
+                <bdi>
+                  {formatDate(result.optimisticFinishDate, lang)}
+                </bdi>
+              </span>
+            </p>
+          )}
 
         <div className="mt-4 grid grid-cols-2 gap-2 @xl:grid-cols-4">
           <HeroCell

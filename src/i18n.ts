@@ -102,6 +102,25 @@ const en = {
   proteinNoteMaintain: '1.8 g per kg of body weight',
   proteinNoteBulk: '1.9 g per kg of body weight',
   startDate: 'START DATE',
+  realismTitle: 'REAL-WORLD CONSISTENCY',
+  realismSub: 'Missed / over-target day buffer and low-step days',
+  consistencyLabel: 'ADHERENCE / CONSISTENCY',
+  consistencyStrict: 'STRICT 100%',
+  consistencyRealistic: 'REALISTIC 90%',
+  lowStepDaysLabel: 'OFF / LOW-STEP DAYS PER WEEK',
+  lowStepDaysOption: '{n} d',
+  lowStepRatioNote:
+    'Low-step days use {pct}% of your step target. Weekly steps burn is averaged across {active} target days + {low} low-step days.',
+  consistencyNote:
+    'Consistency stretches the projected timeline instead of cutting calories. Daily calories and macros stay at the safe plan.',
+  planConsistencyNote:
+    'Timeline assumes {pct}% consistency. Daily calories and macros are not cut as a penalty after missed days.',
+  effectiveStepsNote:
+    'Weekly average steps burn: {avg} kcal/day (peak day {peak}).',
+  optimisticFinish: 'OPTIMISTIC (100%)',
+  realisticFinish: 'REALISTIC FINISH',
+  timelineConsistencySummary:
+    '{pct}% consistency · {active} target days + {low} low-step days at {ratio}%',
   refine: 'REFINE EXPENDITURE / MODIFIERS',
   modMuscle: 'Experienced lifter with noticeably more muscle mass than average (higher BMR).',
   modLate: 'Already in the final weeks of dieting (~5% lower expenditure).',
@@ -340,6 +359,25 @@ const he: Record<StringKey, string> = {
   proteinNoteMaintain: '1.8 גרם לק״ג ממשקל הגוף',
   proteinNoteBulk: '1.9 גרם לק״ג ממשקל הגוף',
   startDate: 'תאריך התחלה',
+  realismTitle: 'עקביות בעולם האמיתי',
+  realismSub: 'מרווח לימים שהוחמצו / חריגה מהתקציב וימים עם מעט צעדים',
+  consistencyLabel: 'היענות / עקביות',
+  consistencyStrict: 'קפדני 100%',
+  consistencyRealistic: 'מציאותי 90%',
+  lowStepDaysLabel: 'ימים חריגים / מעט צעדים בשבוע',
+  lowStepDaysOption: '{n} ימים',
+  lowStepRatioNote:
+    'בימים עם מעט צעדים נספרים {pct}% מיעד הצעדים. שריפת הצעדים השבועית ממוצעת על פני {active} ימי יעד ו-{low} ימים עם מעט צעדים.',
+  consistencyNote:
+    'העקביות מאריכה את לוח הזמנים במקום לחתוך קלוריות. יעד הקלוריות והמאקרו נשארים בתוכנית הבטוחה.',
+  planConsistencyNote:
+    'הציר זמן מניח {pct}% עקביות. הקלוריות והמאקרו היומיים לא נחתכים כעונש אחרי ימים שהוחמצו.',
+  effectiveStepsNote:
+    'ממוצע שבועי של שריפת צעדים: {avg} קק״ל ליום (יום שיא: {peak}).',
+  optimisticFinish: 'אופטימי (100%)',
+  realisticFinish: 'סיום מציאותי',
+  timelineConsistencySummary:
+    '{pct}% עקביות · {active} ימי יעד + {low} ימים עם מעט צעדים ({ratio}%)',
   refine: 'כיול הוצאה אנרגטית / מתקנים',
   modMuscle: 'מתאמן/ת מנוסה עם מסת שריר גבוהה מהממוצע (BMR גבוה יותר).',
   modLate: 'נמצא/ת בשבועות האחרונים של דיאטה (הוצאה נמוכה בכ-5%).',

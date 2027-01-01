@@ -3,6 +3,10 @@ import {
   BODY_FAT_FLOOR,
   BULK_PACE_MAX,
   BULK_PACE_MIN,
+  CONSISTENCY_MAX,
+  CONSISTENCY_MIN,
+  LOW_STEP_DAYS_MAX,
+  LOW_STEP_RATIO,
   calculate,
   clamp,
   WORKOUT_MINUTES_MAX,
@@ -19,7 +23,7 @@ import {
   type WorkoutType,
 } from '../calculator';
 import type { StringKey, Translate } from '../i18n';
-import { fmt } from '../format';
+import { fmt, ltr } from '../format';
 import {
   Field,
   NumberField,
@@ -513,6 +517,111 @@ export function StatsPanel({
             }
           />
         </Field>
+
+        <div className="pixel-inset flex flex-col gap-3 p-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="min-w-0">
+              <p className="break-words font-pixel text-[8px] leading-[1.7] text-indigo-200 rtl:text-[9px]">
+                {t('realismTitle')}
+              </p>
+              <p className="mt-0.5 text-[14px] leading-tight text-indigo-300/55">
+                {t('realismSub')}
+              </p>
+            </div>
+            <span className="whitespace-nowrap font-pixel text-[15px] text-emerald-300">
+              <bdi dir="ltr">{fmt(result.consistencyPct)}%</bdi>
+            </span>
+          </div>
+
+          <div className="flex flex-col gap-2">
+            <span className="font-pixel text-[7px] leading-[1.8] text-indigo-300/60 rtl:text-[8px]">
+              {t('consistencyLabel')}
+            </span>
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                aria-pressed={result.consistencyPct === CONSISTENCY_MAX}
+                data-selected={result.consistencyPct === CONSISTENCY_MAX}
+                onClick={() => onChange({ consistencyPct: CONSISTENCY_MAX })}
+                className="pixel-btn whitespace-nowrap px-2 py-2 font-pixel text-[7px] rtl:text-[8px]"
+              >
+                {t('consistencyStrict')}
+              </button>
+              <button
+                type="button"
+                aria-pressed={result.consistencyPct === 90}
+                data-selected={result.consistencyPct === 90}
+                onClick={() => onChange({ consistencyPct: 90 })}
+                className="pixel-btn whitespace-nowrap px-2 py-2 font-pixel text-[7px] rtl:text-[8px]"
+              >
+                {t('consistencyRealistic')}
+              </button>
+            </div>
+            <Slider
+              ariaLabel={t('consistencyLabel')}
+              value={result.consistencyPct}
+              min={CONSISTENCY_MIN}
+              max={CONSISTENCY_MAX}
+              step={1}
+              accent="cyan"
+              onChange={(consistencyPct) =>
+                onChange({
+                  consistencyPct: clamp(
+                    consistencyPct,
+                    CONSISTENCY_MIN,
+                    CONSISTENCY_MAX,
+                  ),
+                })
+              }
+            />
+            <div
+              dir="ltr"
+              className="flex justify-between font-pixel text-[7px] text-indigo-300/50 rtl:text-[8px]"
+            >
+              <span>{CONSISTENCY_MIN}%</span>
+              <span>{CONSISTENCY_MAX}%</span>
+            </div>
+          </div>
+
+          <div className="flex flex-col gap-2">
+            <span className="font-pixel text-[7px] leading-[1.8] text-indigo-300/60 rtl:text-[8px]">
+              {t('lowStepDaysLabel')}
+            </span>
+            <div className="grid grid-cols-4 gap-2">
+              {Array.from({ length: LOW_STEP_DAYS_MAX + 1 }, (_, n) => (
+                <button
+                  key={n}
+                  type="button"
+                  aria-pressed={result.lowStepDays === n}
+                  data-selected={result.lowStepDays === n}
+                  onClick={() => onChange({ lowStepDays: n })}
+                  className="pixel-btn whitespace-nowrap px-2 py-2 font-pixel text-[8px] rtl:text-[9px]"
+                >
+                  {t('lowStepDaysOption', { n })}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <p className="text-[14px] leading-tight text-indigo-300/60">
+            {t('lowStepRatioNote', {
+              pct: ltr(`${fmt(LOW_STEP_RATIO * 100)}%`),
+              active: ltr(fmt(7 - result.lowStepDays)),
+              low: ltr(fmt(result.lowStepDays)),
+            })}
+          </p>
+          {result.peakStepsKcal > 0 && (
+            <p className="text-[14px] leading-tight text-cyan-300/75">
+              {t('effectiveStepsNote', {
+                avg: ltr(fmt(result.stepsKcal)),
+                peak: ltr(fmt(result.peakStepsKcal)),
+              })}
+            </p>
+          )}
+          <p className="text-[14px] leading-tight text-indigo-300/55">
+            {t('consistencyNote')}
+          </p>
+        </div>
 
         <details className="pixel-inset group">
           <summary className="flex cursor-pointer list-none items-center justify-between gap-2 px-3 py-3 font-pixel text-[8px] leading-[1.7] text-indigo-200 hover:text-gold [&::-webkit-details-marker]:hidden">

@@ -87,6 +87,18 @@ export const FAT_MIN_KCAL_SHARE = 0.18;
  * target before computing stepsKcal so baseline movement is never counted twice.
  */
 export const INCLUDED_BASELINE_STEPS = 5000;
+/**
+ * Real-world consistency settings. Consistency is the share of days in a week
+ * that follow the plan (missed or over-target days are absorbed by the
+ * timeline, never by harsher calorie cuts). Low-step days run at a lower
+ * fraction of the daily step target and are averaged into weekly step burn.
+ */
+export const CONSISTENCY_MIN = 75;
+export const CONSISTENCY_MAX = 100;
+export const CONSISTENCY_DEFAULT = 90;
+export const LOW_STEP_DAYS_MAX = 3;
+export const LOW_STEP_DAYS_DEFAULT = 1;
+export const LOW_STEP_RATIO = 0.6;
 
 export interface Macros {
   calories: number;
@@ -119,6 +131,8 @@ export interface CalculatorInput {
   pacePct: number; // % of body weight per week
   extraSteps: number;
   stepsMode: StepsMode;
+  consistencyPct: number;
+  lowStepDays: number;
   workoutSlots: WorkoutSlot[];
   muscleAdvanced: boolean;
   lateStage: boolean;
@@ -175,6 +189,12 @@ export interface CalcResult {
   workoutKcal: number;
   workoutBreakdown: WorkoutSlotBreakdown[];
   stepsKcal: number;
+  peakStepsKcal: number;
+  lowStepFactor: number;
+  lowStepDays: number;
+  lowStepRatio: number;
+  consistencyPct: number;
+  consistencyFactor: number;
   includedBaselineSteps: number;
   netSteps: number;
   calibrationMultiplier: number;
@@ -195,8 +215,10 @@ export interface CalcResult {
   deficitDays: number;
   breakDays: number;
   totalDays: number;
+  optimisticDays: number;
   startDate: Date;
   finishDate: Date;
+  optimisticFinishDate: Date;
   stages: PlanStage[];
   slowDownNearEnd: boolean;
   paceLimited: boolean;
@@ -470,7 +492,29 @@ export function calculate(input: CalculatorInput): CalcResult {
     stepsMode === 'total'
       ? Math.max(0, rawSteps - includedBaselineSteps)
       : rawSteps;
-  const stepsKcal = Math.round((weightKg * 5 * netSteps) / 10000);
+  const peakStepsKcal = Math.round((weightKg * 5 * netSteps) / 10000);
+  const consistencyPct = clamp(
+    Number.isFinite(input.consistencyPct)
+      ? input.consistencyPct
+      : CONSISTENCY_DEFAULT,
+    CONSISTENCY_MIN,
+    CONSISTENCY_MAX,
+  );
+  const consistencyFactor = consistencyPct / 100;
+  const lowStepDays = clamp(
+    Math.round(
+      Number.isFinite(input.lowStepDays)
+        ? input.lowStepDays
+        : LOW_STEP_DAYS_DEFAULT,
+    ),
+    0,
+    LOW_STEP_DAYS_MAX,
+  );
+  // Weekly average step burn: active target days at 100% + low-step days at
+  // LOW_STEP_RATIO, instead of assuming 7 identical peak days.
+  const lowStepFactor =
+    (7 - lowStepDays + lowStepDays * LOW_STEP_RATIO) / 7;
+  const stepsKcal = Math.round(peakStepsKcal * lowStepFactor);
 
   const energyForTef = bmr + workoutKcal + stepsKcal;
   const baselineKcal = AUTO_BASELINE_KCAL;
@@ -504,8 +548,10 @@ export function calculate(input: CalculatorInput): CalcResult {
   let deficitDays = 0;
   let breakDays = 0;
   let totalDays = 0;
+  let optimisticDays = 0;
   let slowDownNearEnd = false;
   let finishDate: Date;
+  let optimisticFinishDate: Date;
   const startDate = parseIsoDate(input.startDate);
 
   if (planMode === 'maintain') {
@@ -523,7 +569,9 @@ export function calculate(input: CalculatorInput): CalcResult {
     deficitDays = 0;
     breakDays = 0;
     totalDays = MAINTAIN_HORIZON_DAYS;
+    optimisticDays = totalDays;
     finishDate = addDays(startDate, totalDays);
+    optimisticFinishDate = finishDate;
     slowDownNearEnd = false;
   } else if (planMode === 'bulk') {
     const defaultBulkTarget = weightKg + Math.max(2, weightKg * 0.05);
@@ -557,9 +605,18 @@ export function calculate(input: CalculatorInput): CalcResult {
     totalKcal = Math.round(kgToGain * KCAL_PER_KG_FAT);
     deficitDays = 0;
     breakDays = 0;
+    const optimisticSurplus = dailySurplus;
+    const effectiveSurplus = dailySurplus * consistencyFactor;
+    optimisticDays =
+      optimisticSurplus > 0
+        ? Math.max(1, Math.ceil(totalKcal / optimisticSurplus))
+        : 1;
     totalDays =
-      dailySurplus > 0 ? Math.max(1, Math.ceil(totalKcal / dailySurplus)) : 1;
+      effectiveSurplus > 0
+        ? Math.max(1, Math.ceil(totalKcal / effectiveSurplus))
+        : 1;
     finishDate = addDays(startDate, totalDays);
+    optimisticFinishDate = addDays(startDate, optimisticDays);
     slowDownNearEnd = false;
   } else {
     if (input.goalMode === 'bodyfat') {
@@ -613,11 +670,22 @@ export function calculate(input: CalculatorInput): CalcResult {
     dailyCalories = Math.max(floor, Math.round(tdee - dailyDeficit));
     dailyDelta = dailyCalories - tdee;
     dailySurplus = 0;
-    deficitDays =
+    // Consistency stretches the projected date; daily calories stay untouched
+    // so missed days never trigger a harsh rebound deficit.
+    const optimisticDeficitDays =
       dailyDeficit > 0 ? Math.max(1, Math.ceil(totalKcal / dailyDeficit)) : 1;
+    const effectiveDeficit = dailyDeficit * consistencyFactor;
+    deficitDays =
+      effectiveDeficit > 0
+        ? Math.max(1, Math.ceil(totalKcal / effectiveDeficit))
+        : 1;
     breakDays = deficitDays >= 56 ? BREAK_DAYS : 0;
     totalDays = deficitDays + breakDays;
+    const optimisticBreakDays =
+      optimisticDeficitDays >= 56 ? BREAK_DAYS : 0;
+    optimisticDays = optimisticDeficitDays + optimisticBreakDays;
     finishDate = addDays(startDate, totalDays);
+    optimisticFinishDate = addDays(startDate, optimisticDays);
 
     const lowBfThreshold = sex === 'male' ? 12 : 20;
     slowDownNearEnd = goalBodyFatPct <= lowBfThreshold;
@@ -773,6 +841,12 @@ export function calculate(input: CalculatorInput): CalcResult {
     workoutKcal,
     workoutBreakdown,
     stepsKcal,
+    peakStepsKcal,
+    lowStepFactor,
+    lowStepDays,
+    lowStepRatio: LOW_STEP_RATIO,
+    consistencyPct,
+    consistencyFactor,
     includedBaselineSteps,
     netSteps,
     targetCalories: dailyCalories,
@@ -791,8 +865,10 @@ export function calculate(input: CalculatorInput): CalcResult {
     deficitDays,
     breakDays,
     totalDays,
+    optimisticDays,
     startDate,
     finishDate,
+    optimisticFinishDate,
     stages,
     slowDownNearEnd,
     paceLimited,
