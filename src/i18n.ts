@@ -109,6 +109,21 @@ const en = {
   consistencyRealistic: 'REALISTIC 90%',
   lowStepDaysLabel: 'OFF / LOW-STEP DAYS PER WEEK',
   lowStepDaysOption: '{n} d',
+  freeDayLabel: 'SHABBAT / UNTRACKED DAY (NO TRACKING)',
+  freeDayToggleOff: 'OFF',
+  freeDayToggleOn: 'ON',
+  freeDayNote:
+    'Assumes 1 untracked day per week. The other 6 days keep their normal calorie and macro targets — no penalty.',
+  freeDayIntakeLabel: 'ASSUMED INTAKE ON THAT DAY',
+  freeDayIntakeMaintenance: 'Around Maintenance',
+  freeDayIntakeSurplus: 'Slight Surplus (+{kcal} kcal)',
+  freeDayOffsetLabel: 'SURPLUS OFFSET (KCAL)',
+  freeDayPanelNote:
+    'Weekly average: {weekly} kcal/day vs maintenance. Tracked-day targets stay unchanged.',
+  freeDayForecastNote:
+    'Includes 1 Shabbat / untracked day per week ({intake}). Weekly average: {weekly} kcal/day vs maintenance. Tracked-day calories and macros stay unchanged.',
+  freeDayTimelineNote:
+    'Realistic finish includes 1 Shabbat / untracked day per week ({intake}). Weekly average: {weekly} kcal/day vs maintenance. The 6 tracked days keep their normal targets.',
   lowStepRatioNote:
     'Low-step days use {pct}% of your step target. Weekly steps burn is averaged across {active} target days + {low} low-step days.',
   consistencyNote:
@@ -366,6 +381,21 @@ const he: Record<StringKey, string> = {
   consistencyRealistic: 'מציאותי 90%',
   lowStepDaysLabel: 'ימים חריגים / מעט צעדים בשבוע',
   lowStepDaysOption: '{n} ימים',
+  freeDayLabel: 'שבת / יום בלי ספירה',
+  freeDayToggleOff: 'כבוי',
+  freeDayToggleOn: 'פעיל',
+  freeDayNote:
+    'מניחים יום אחד בשבוע בלי ספירה. 6 הימים האחרים שומרים על יעדי הקלוריות והמאקרו הרגילים — בלי קנס.',
+  freeDayIntakeLabel: 'צריכה משוערת ביום הזה',
+  freeDayIntakeMaintenance: 'סביב התחזוקה',
+  freeDayIntakeSurplus: 'עודף קל (+{kcal} קק״ל)',
+  freeDayOffsetLabel: 'תוספת עודף (קק״ל)',
+  freeDayPanelNote:
+    'ממוצע שבועי: {weekly} קק״ל ליום מול התחזוקה. יעדי ימי המעקב נשארים ללא שינוי.',
+  freeDayForecastNote:
+    'כולל יום שבת / יום בלי ספירה אחד בשבוע ({intake}). ממוצע שבועי: {weekly} קק״ל ליום מול התחזוקה. קלוריות ומאקרו בימי המעקב נשארים ללא שינוי.',
+  freeDayTimelineNote:
+    'הסיום המציאותי כולל יום שבת / יום בלי ספירה אחד בשבוע ({intake}). ממוצע שבועי: {weekly} קק״ל ליום מול התחזוקה. 6 ימי המעקב שומרים על היעדים הרגילים.',
   lowStepRatioNote:
     'בימים עם מעט צעדים נספרים {pct}% מיעד הצעדים. שריפת הצעדים השבועית ממוצעת על פני {active} ימי יעד ו-{low} ימים עם מעט צעדים.',
   consistencyNote:

@@ -6,7 +6,7 @@ import {
   type WarningKey,
 } from '../calculator';
 import type { Lang, StringKey, Translate } from '../i18n';
-import { fmt, ltr } from '../format';
+import { fmt, ltr, signed } from '../format';
 import { StatCard, Warnings } from './ui';
 
 export function Forecast({
@@ -92,6 +92,19 @@ export function Forecast({
               </span>
             </p>
           )}
+        {result.freeDayEnabled && (
+          <p className="mt-2 border-t-2 border-dashed border-[#2a3159] pt-2 text-[15px] leading-snug text-cyan-200/80">
+            {t('freeDayForecastNote', {
+              intake:
+                result.freeDayIntake === 'surplus'
+                  ? t('freeDayIntakeSurplus', {
+                      kcal: fmt(result.freeDayOffset),
+                    })
+                  : t('freeDayIntakeMaintenance'),
+              weekly: ltr(signed(result.weeklyAverageDelta)),
+            })}
+          </p>
+        )}
 
         <div className="mt-4 grid grid-cols-2 gap-2 @xl:grid-cols-4">
           <HeroCell

@@ -6,6 +6,9 @@ import {
   CONSISTENCY_DEFAULT,
   CONSISTENCY_MAX,
   CONSISTENCY_MIN,
+  FREE_DAY_OFFSET_DEFAULT,
+  FREE_DAY_OFFSET_MAX,
+  FREE_DAY_OFFSET_MIN,
   LOW_STEP_DAYS_DEFAULT,
   LOW_STEP_DAYS_MAX,
   todayIso,
@@ -56,6 +59,9 @@ const DEFAULT_INPUT: CalculatorInput = {
   stepsMode: 'total',
   consistencyPct: CONSISTENCY_DEFAULT,
   lowStepDays: LOW_STEP_DAYS_DEFAULT,
+  freeDayEnabled: false,
+  freeDayIntake: 'maintenance',
+  freeDayOffset: FREE_DAY_OFFSET_DEFAULT,
   workoutSlots: [
     {
       id: 'slot-1',
@@ -247,6 +253,20 @@ function loadSave(): Save {
         ),
         0,
         LOW_STEP_DAYS_MAX,
+      ),
+      // Shabbat / untracked day migration: old saves default to off.
+      freeDayEnabled: stored.freeDayEnabled === true,
+      freeDayIntake:
+        stored.freeDayIntake === 'surplus' ? 'surplus' : 'maintenance',
+      freeDayOffset: clamp(
+        Math.round(
+          typeof stored.freeDayOffset === 'number' &&
+            Number.isFinite(stored.freeDayOffset)
+            ? stored.freeDayOffset
+            : FREE_DAY_OFFSET_DEFAULT,
+        ),
+        FREE_DAY_OFFSET_MIN,
+        FREE_DAY_OFFSET_MAX,
       ),
     };
     for (const key of [

@@ -13,6 +13,7 @@ export type MacroPref = 'balanced' | 'higher_carb' | 'lower_carb';
 export type PaceKey = 'slow' | 'medium' | 'fast';
 export type WorkoutType = 'bodyweight' | 'running' | 'strength' | 'hiit' | 'walking';
 export type StepsMode = 'extra' | 'total';
+export type FreeDayIntake = 'maintenance' | 'surplus';
 
 export const WORKOUT_TYPES: WorkoutType[] = [
   'bodyweight',
@@ -99,6 +100,14 @@ export const CONSISTENCY_DEFAULT = 90;
 export const LOW_STEP_DAYS_MAX = 3;
 export const LOW_STEP_DAYS_DEFAULT = 1;
 export const LOW_STEP_RATIO = 0.6;
+/**
+ * One untracked day per week (e.g. Shabbat). The other six days keep their
+ * normal calorie/macro targets; this only affects the weekly average and the
+ * realistic projected finish date.
+ */
+export const FREE_DAY_OFFSET_MIN = 50;
+export const FREE_DAY_OFFSET_MAX = 800;
+export const FREE_DAY_OFFSET_DEFAULT = 300;
 
 export interface Macros {
   calories: number;
@@ -133,6 +142,9 @@ export interface CalculatorInput {
   stepsMode: StepsMode;
   consistencyPct: number;
   lowStepDays: number;
+  freeDayEnabled: boolean;
+  freeDayIntake: FreeDayIntake;
+  freeDayOffset: number;
   workoutSlots: WorkoutSlot[];
   muscleAdvanced: boolean;
   lateStage: boolean;
@@ -195,6 +207,13 @@ export interface CalcResult {
   lowStepRatio: number;
   consistencyPct: number;
   consistencyFactor: number;
+  freeDayEnabled: boolean;
+  freeDayIntake: FreeDayIntake;
+  freeDayOffset: number;
+  freeDaySurplusKcal: number;
+  weeklyAverageDelta: number;
+  weeklyAverageDeficit: number;
+  weeklyAverageSurplus: number;
   includedBaselineSteps: number;
   netSteps: number;
   calibrationMultiplier: number;
@@ -501,6 +520,21 @@ export function calculate(input: CalculatorInput): CalcResult {
     CONSISTENCY_MAX,
   );
   const consistencyFactor = consistencyPct / 100;
+  const freeDayEnabled = input.freeDayEnabled === true;
+  const freeDayIntake: FreeDayIntake =
+    input.freeDayIntake === 'surplus' ? 'surplus' : 'maintenance';
+  const freeDayOffset = clamp(
+    Math.round(
+      Number.isFinite(input.freeDayOffset)
+        ? input.freeDayOffset
+        : FREE_DAY_OFFSET_DEFAULT,
+    ),
+    FREE_DAY_OFFSET_MIN,
+    FREE_DAY_OFFSET_MAX,
+  );
+  const freeDaySurplusKcal =
+    freeDayEnabled && freeDayIntake === 'surplus' ? freeDayOffset : 0;
+  const trackedDaysPerWeek = freeDayEnabled ? 6 : 7;
   const lowStepDays = clamp(
     Math.round(
       Number.isFinite(input.lowStepDays)
@@ -549,6 +583,9 @@ export function calculate(input: CalculatorInput): CalcResult {
   let breakDays = 0;
   let totalDays = 0;
   let optimisticDays = 0;
+  let weeklyAverageDelta = 0;
+  let weeklyAverageDeficit = 0;
+  let weeklyAverageSurplus = 0;
   let slowDownNearEnd = false;
   let finishDate: Date;
   let optimisticFinishDate: Date;
@@ -573,6 +610,9 @@ export function calculate(input: CalculatorInput): CalcResult {
     finishDate = addDays(startDate, totalDays);
     optimisticFinishDate = finishDate;
     slowDownNearEnd = false;
+    weeklyAverageDelta = freeDaySurplusKcal / 7;
+    weeklyAverageDeficit = 0;
+    weeklyAverageSurplus = Math.max(0, weeklyAverageDelta);
   } else if (planMode === 'bulk') {
     const defaultBulkTarget = weightKg + Math.max(2, weightKg * 0.05);
     const requested =
@@ -605,8 +645,17 @@ export function calculate(input: CalculatorInput): CalcResult {
     totalKcal = Math.round(kgToGain * KCAL_PER_KG_FAT);
     deficitDays = 0;
     breakDays = 0;
-    const optimisticSurplus = dailySurplus;
-    const effectiveSurplus = dailySurplus * consistencyFactor;
+    // Weekly average surplus: tracked days at the planned surplus, plus the
+    // one untracked day at maintenance or its chosen surplus offset.
+    const optimisticSurplus =
+      (trackedDaysPerWeek * dailySurplus + freeDaySurplusKcal) / 7;
+    const effectiveSurplus =
+      (trackedDaysPerWeek * dailySurplus * consistencyFactor +
+        freeDaySurplusKcal) /
+      7;
+    weeklyAverageDelta = effectiveSurplus;
+    weeklyAverageDeficit = 0;
+    weeklyAverageSurplus = effectiveSurplus;
     optimisticDays =
       optimisticSurplus > 0
         ? Math.max(1, Math.ceil(totalKcal / optimisticSurplus))
@@ -670,14 +719,37 @@ export function calculate(input: CalculatorInput): CalcResult {
     dailyCalories = Math.max(floor, Math.round(tdee - dailyDeficit));
     dailyDelta = dailyCalories - tdee;
     dailySurplus = 0;
-    // Consistency stretches the projected date; daily calories stay untouched
-    // so missed days never trigger a harsh rebound deficit.
-    const optimisticDeficitDays =
-      dailyDeficit > 0 ? Math.max(1, Math.ceil(totalKcal / dailyDeficit)) : 1;
-    const effectiveDeficit = dailyDeficit * consistencyFactor;
-    deficitDays =
+    // Consistency and the untracked day stretch the projected date; daily
+    // calories stay untouched so missed/free days never trigger a harsh
+    // rebound deficit on the six tracked days.
+    const optimisticDeficit =
+      (trackedDaysPerWeek * dailyDeficit - freeDaySurplusKcal) / 7;
+    const effectiveDeficit =
+      (trackedDaysPerWeek * dailyDeficit * consistencyFactor -
+        freeDaySurplusKcal) /
+      7;
+    weeklyAverageDeficit = Math.max(0, effectiveDeficit);
+    weeklyAverageSurplus = Math.max(0, -effectiveDeficit);
+    weeklyAverageDelta = -effectiveDeficit;
+    // If the free day erases the weekly deficit entirely, keep a finite but
+    // very conservative positive rate instead of collapsing to one day.
+    const optimisticRate =
+      optimisticDeficit > 0
+        ? optimisticDeficit
+        : freeDayEnabled && dailyDeficit > 0
+          ? 1
+          : 0;
+    const effectiveRate =
       effectiveDeficit > 0
-        ? Math.max(1, Math.ceil(totalKcal / effectiveDeficit))
+        ? effectiveDeficit
+        : freeDayEnabled && dailyDeficit > 0
+          ? 1
+          : 0;
+    const optimisticDeficitDays =
+      optimisticRate > 0 ? Math.max(1, Math.ceil(totalKcal / optimisticRate)) : 1;
+    deficitDays =
+      effectiveRate > 0
+        ? Math.max(1, Math.ceil(totalKcal / effectiveRate))
         : 1;
     breakDays = deficitDays >= 56 ? BREAK_DAYS : 0;
     totalDays = deficitDays + breakDays;
@@ -847,6 +919,13 @@ export function calculate(input: CalculatorInput): CalcResult {
     lowStepRatio: LOW_STEP_RATIO,
     consistencyPct,
     consistencyFactor,
+    freeDayEnabled,
+    freeDayIntake,
+    freeDayOffset,
+    freeDaySurplusKcal,
+    weeklyAverageDelta: round(weeklyAverageDelta, 1),
+    weeklyAverageDeficit: round(weeklyAverageDeficit, 1),
+    weeklyAverageSurplus: round(weeklyAverageSurplus, 1),
     includedBaselineSteps,
     netSteps,
     targetCalories: dailyCalories,

@@ -1,6 +1,6 @@
 import { formatDate, type CalcResult, type PlanStage } from '../calculator';
 import type { Lang, StringKey, Translate } from '../i18n';
-import { fmt, ltr } from '../format';
+import { fmt, ltr, signed } from '../format';
 import { Panel } from './ui';
 
 const STAGE_LABEL: Record<PlanStage['label'], StringKey> = {
@@ -180,6 +180,19 @@ export function Timeline({
               ratio: ltr(`${fmt(result.lowStepRatio * 100)}%`),
             })}
           </p>
+          {result.freeDayEnabled && (
+            <p className="mt-1 text-[15px] leading-tight text-cyan-300/70">
+              {t('freeDayTimelineNote', {
+                intake:
+                  result.freeDayIntake === 'surplus'
+                    ? t('freeDayIntakeSurplus', {
+                        kcal: ltr(fmt(result.freeDayOffset)),
+                      })
+                    : t('freeDayIntakeMaintenance'),
+                weekly: ltr(signed(result.weeklyAverageDelta)),
+              })}
+            </p>
+          )}
           {mode !== 'maintain' && result.consistencyPct < 100 && (
             <p className="mt-1 text-[15px] leading-tight text-indigo-300/55">
               {t('planConsistencyNote', {

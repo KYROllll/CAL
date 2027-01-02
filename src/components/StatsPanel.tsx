@@ -5,6 +5,8 @@ import {
   BULK_PACE_MIN,
   CONSISTENCY_MAX,
   CONSISTENCY_MIN,
+  FREE_DAY_OFFSET_MAX,
+  FREE_DAY_OFFSET_MIN,
   LOW_STEP_DAYS_MAX,
   LOW_STEP_RATIO,
   calculate,
@@ -23,7 +25,7 @@ import {
   type WorkoutType,
 } from '../calculator';
 import type { StringKey, Translate } from '../i18n';
-import { fmt, ltr } from '../format';
+import { fmt, ltr, signed } from '../format';
 import {
   Field,
   NumberField,
@@ -601,6 +603,96 @@ export function StatsPanel({
                 </button>
               ))}
             </div>
+          </div>
+
+          <div className="flex flex-col gap-2.5 border-t-2 border-dashed border-[#2a3159] pt-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="min-w-0 font-pixel text-[7px] leading-[1.8] text-indigo-300/60 rtl:text-[8px]">
+                {t('freeDayLabel')}
+              </span>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={result.freeDayEnabled}
+                aria-pressed={result.freeDayEnabled}
+                data-selected={result.freeDayEnabled}
+                onClick={() =>
+                  onChange({ freeDayEnabled: !result.freeDayEnabled })
+                }
+                className="pixel-btn whitespace-nowrap px-2.5 py-2 font-pixel text-[7px] rtl:text-[8px]"
+              >
+                {result.freeDayEnabled
+                  ? t('freeDayToggleOn')
+                  : t('freeDayToggleOff')}
+              </button>
+            </div>
+
+            {result.freeDayEnabled && (
+              <>
+                <p className="text-[14px] leading-tight text-indigo-300/60">
+                  {t('freeDayNote')}
+                </p>
+                <span className="font-pixel text-[7px] leading-[1.8] text-indigo-300/60 rtl:text-[8px]">
+                  {t('freeDayIntakeLabel')}
+                </span>
+                <div className="grid grid-cols-1 gap-2 min-[380px]:grid-cols-2">
+                  <button
+                    type="button"
+                    aria-pressed={result.freeDayIntake === 'maintenance'}
+                    data-selected={result.freeDayIntake === 'maintenance'}
+                    onClick={() => onChange({ freeDayIntake: 'maintenance' })}
+                    className="pixel-btn min-w-0 px-2 py-2 font-pixel text-[7px] leading-[1.6] rtl:text-[8px]"
+                  >
+                    <span className="min-w-0 break-words">
+                      {t('freeDayIntakeMaintenance')}
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={result.freeDayIntake === 'surplus'}
+                    data-selected={result.freeDayIntake === 'surplus'}
+                    onClick={() => onChange({ freeDayIntake: 'surplus' })}
+                    className="pixel-btn min-w-0 px-2 py-2 font-pixel text-[7px] leading-[1.6] rtl:text-[8px]"
+                  >
+                    <span className="min-w-0 break-words">
+                      {t('freeDayIntakeSurplus', {
+                        kcal: fmt(result.freeDayOffset),
+                      })}
+                    </span>
+                  </button>
+                </div>
+                {result.freeDayIntake === 'surplus' && (
+                  <Field
+                    label={t('freeDayOffsetLabel')}
+                    htmlFor="freeDayOffset"
+                  >
+                    <NumberField
+                      id="freeDayOffset"
+                      ariaLabel={t('freeDayOffsetLabel')}
+                      value={result.freeDayOffset}
+                      min={FREE_DAY_OFFSET_MIN}
+                      max={FREE_DAY_OFFSET_MAX}
+                      step={50}
+                      suffix={t('kcal')}
+                      onChange={(freeDayOffset) =>
+                        onChange({
+                          freeDayOffset: clamp(
+                            Math.round(freeDayOffset),
+                            FREE_DAY_OFFSET_MIN,
+                            FREE_DAY_OFFSET_MAX,
+                          ),
+                        })
+                      }
+                    />
+                  </Field>
+                )}
+                <p className="text-[14px] leading-tight text-cyan-300/75">
+                  {t('freeDayPanelNote', {
+                    weekly: ltr(signed(result.weeklyAverageDelta)),
+                  })}
+                </p>
+              </>
+            )}
           </div>
 
           <p className="text-[14px] leading-tight text-indigo-300/60">
